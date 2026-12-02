@@ -6,7 +6,7 @@ Stand: 21. Oktober 2026. Eigener Branch `codex/studio-b-reservations`.
 ## Status
 
 Produktive Version für GitHub Pages (`main`, Repository-Root, Domain `studiob.bar`).
-„Anfrage senden“ übermittelt die Anfrage über die in site-config.js konfigurierte Apps-Script-Web-App direkt an das Studio-B-Postfach.
+Der Direktversand nutzt Formward Free. Am 2. Dezember 2026 wurde eine gekennzeichnete Testanfrage im Studio-B-Posteingang nachgewiesen. Der OK-Link der eingegangenen Nachricht öffnete den bearbeitbaren Zusageentwurf im Betreiberkonto.
 
 - Eigene Studio-B-Fotos, das originale Vektorlogo aus der gelieferten `STUDIO B.pdf` und warme dunkle Farbwelt. Die am 20.10.2026 gelieferten Fotos ergänzen Hero, Açaí-Bereich und eine aufklappbare Galerie.
 - Ergänzt: Tag-/Abendbereiche, Kontakt, Telefon, Formular und mobile Reservierungsnavigation.
@@ -35,9 +35,13 @@ Das erzeugt `dist/` mit ausschließlich auszuliefernden Dateien. Der private Sit
 
 ## E-Mail-Ablauf
 
-Für den Direktversand die Datei `server/studiob-apps-script.gs` im Apps-Script-Projekt „Studio B Reservierungsanfragen“ des Betreiberkontos bereitstellen. Die Web-App führt den Code als Betreiber aus und benötigt für anonyme Gäste öffentlichen Zugriff. Der Empfänger ist im Dienst fest vorgegeben. Beim Update eine neue Version für die bestehende Bereitstellung wählen. Die öffentliche HTTPS-Adresse mit der Endung /exec in site-config.js eintragen und die Cache-Versionen prüfen. Bei fehlendem oder ungültigem Endpoint zeigt die Website die E-Mail-Adresse und Telefonnummer des Betriebs und blendet das Formular aus. Nach jeder Umstellung mit einer eindeutig gekennzeichneten Testanfrage und derselben Anfrage-ID den Eingang im Betreiberpostfach überprüfen.
+Für Formward Free im Betreiberkonto ein Formular anlegen und als einzigen Empfänger für sofortige Benachrichtigungen studio.b.bln@gmail.com verifizieren. Als erlaubten Ursprung `https://studiob.bar` setzen. Das Formular schickt keine Kopie an Gäste. Für einen Test können ausschließlich synthetische Anfragedaten manuell an die vereinbarte Testadresse weitergeleitet werden. Für reguläre Anfragen keine dauerhafte Testadresse im Anbieter hinterlegen.
 
-Für Funktionstests kann die Skripteigenschaft `TEST_CC_EMAIL` gesetzt werden. Eine Kopie erhält diese Adresse ausschließlich bei Anfragen mit derselben Gastadresse und nur bis 5. Dezember 2026 um 00:00 Uhr (Berlin). Durch Entfernen der Eigenschaft endet der Test früher.
+Die öffentliche URL `https://forms.formward.eu/f/<formId>` in `site-config.js` erst nach einem gekennzeichneten Test bis zum Betreiberpostfach eintragen. Im Postfach Empfänger, Gastdaten, Reply-To und OK-Link zum Gmail-Entwurf prüfen. Ohne Versandanschluss zeigt die Website die E-Mail-Adresse und Telefonnummer des Betriebs. Der Browser akzeptiert die Anbieterquittung nur bei HTTP 200, `ok: true` und einer gespeicherten Submission-ID. Die Quittung bestätigt die Aufnahme durch den Anbieter. Für einen Zustellnachweis den Posteingang prüfen. [Formward-Dokumentation](https://formward.eu/docs/ingest)
+
+Der kostenlose Tarif umfasst 50 Einreichungen pro Monat und eine reguläre Speicherdauer von 30 Tagen. Oberhalb des Kontingents kann der Dienst weitere Anfragen zunächst im Ordner „Over limit“ aufnehmen und trotzdem Erfolg melden. Diese Anfragen bleiben unverarbeitet, auch der Versand der Benachrichtigung kann ausbleiben. Bei vollem Ordner meldet der Dienst HTTP 402. Auslastung und Ordner im Betreiberkonto prüfen, bevor das Kontingent erschöpft ist. [Tarifumfang](https://formward.eu/plans) · [Verhalten bei Überschreitung](https://formward.eu/docs/ingest)
+
+Der bisherige Apps-Script-Adapter und `server/studiob-apps-script.gs` bleiben im Code für bestehende Installationen verfügbar. Vor einem Wechsel zurück die Datenschutzhinweise und die Versandkonfiguration auf die tatsächliche Verarbeitung anpassen.
 
 Außerhalb von `https://studiob.bar` läuft das Formular als klar gekennzeichnete Vorschau ohne Versand. Ohne JavaScript sind die Kontaktdaten für eine Reservierungsanfrage sichtbar. Der zuvor vorbereitete Worker (`server/` und `reservation-service.js`) bleibt als ungenutzte Alternative erhalten; er ist nicht bereitgestellt und wird nicht von `app.js` geladen.
 
@@ -55,7 +59,7 @@ Die Bedienung muss nach Änderungen anhand einer eindeutig markierten Live-Testm
 
 `impressum.html` und `datenschutz.html` liegen auf der eigenen Domain; Startseite, Formular und Speisekarte verlinken sie direkt. Die Seiten sind derzeit deutsch. Der Nutzer hat am 21.10.2026 „Studio B“ ausdrücklich als Platzhalter für den noch nicht bestätigten rechtlichen Betreiber erlaubt. Die alte Website lieferte bei der erneuten Prüfung HTTP 503. Aus dem Google-Ads-Zahlungsprofil wird keine Betreiberidentität abgeleitet.
 
-Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den tatsächlichen Ablauf mit GitHub Pages, Google Apps Script und Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
+Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den Ablauf bei aktiviertem Formward-Formular sowie die Bearbeitung über Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
 
 ## Veröffentlichung und Rücknahme
 

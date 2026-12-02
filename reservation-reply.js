@@ -1,5 +1,5 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const EMAIL = /^[^\s@<>(),;:"\\%\u0000-\u001f\u007f]{1,64}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i;
+const EMAIL = /^[^\s@<>(),;:"\\\u0000-\u001f\u007f]{1,64}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i;
 const KEYS = ['v', 'name', 'email', 'date', 'time', 'guests', 'language', 'requestId'];
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const invalid = () => { throw new Error('Die Angaben sind unvollständig oder ungültig. Bitte öffne den Antwortlink aus der Reservierungs-E-Mail erneut.'); };
@@ -17,12 +17,12 @@ function slot(date, time) {
   return { date, time };
 }
 
-function validate(data) {
+function validate(data, { mailtoCompatible = true } = {}) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.v !== 1 ||
       Object.keys(data).some(key => !KEYS.includes(key))) invalid();
   const name = text(data.name, 2, 100);
   const email = text(data.email, 3, 254);
-  if (!EMAIL.test(email) || !Number.isInteger(data.guests) || data.guests < 1 || data.guests > 20 ||
+  if (!EMAIL.test(email) || (mailtoCompatible && email.includes('%')) || !Number.isInteger(data.guests) || data.guests < 1 || data.guests > 20 ||
       !['de', 'en', 'tr'].includes(data.language) || typeof data.requestId !== 'string' || !UUID.test(data.requestId)) invalid();
   return Object.freeze({ v: 1, name, email, ...slot(data.date, data.time), guests: data.guests,
     language: data.language, requestId: data.requestId });
@@ -63,7 +63,8 @@ export function formatReplyDate(date, language = 'de') {
 }
 
 export function createReplyDraft(booking, action, options = {}) {
-  const data = validate(booking);
+  // Formatting text does not put the guest address into a mailto URI.
+  const data = validate(booking, { mailtoCompatible: false });
   if (!['accept', 'reject', 'earlier', 'later', 'custom', 'question'].includes(action)) invalid();
   const alternative = action === 'earlier' || action === 'later'
     ? shiftReservationSlot(data, action === 'earlier' ? -30 : 30)

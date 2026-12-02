@@ -1,4 +1,7 @@
-const PUBLIC_ENDPOINT = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,160}\/exec$/;
+import { createReplyDraft, createReplyLink } from './reservation-reply.js?v=20261202-formward';
+
+const FORMWARD = /^https:\/\/forms\.formward\.eu\/f\/[A-Za-z0-9_-]{1,128}$/;
+const APPS_SCRIPT = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,160}\/exec$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@<>(),;:"\\\u0000-\u001f\u007f]{1,64}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i;
 const messages = {
@@ -8,7 +11,7 @@ const messages = {
     date_too_far: 'Reservierungsanfragen sind bis zu 180 Tage im Voraus möglich.',
     unavailable: 'Die Anfrage kann gerade nicht gesendet werden. Bitte ruf 030 67392575 an.',
     unknown: 'Der Versand konnte nicht bestätigt werden. Bitte ruf vor einer weiteren Anfrage 030 67392575 an.',
-    accepted: 'Studio B hat deine Anfrage erhalten. Dein Tisch ist erst nach persönlicher Bestätigung durch Studio B reserviert.',
+    accepted: 'Deine Tischanfrage wurde aufgenommen. Reserviert ist dein Tisch erst mit der Zusage von Studio B.',
   },
   en: {
     invalid_input: 'Please check your reservation details.',
@@ -16,7 +19,7 @@ const messages = {
     date_too_far: 'Reservations can be requested up to 180 days ahead.',
     unavailable: 'Your request cannot be sent right now. Please call +49 30 67392575.',
     unknown: 'We could not confirm that your request was sent. Please call +49 30 67392575 before submitting again.',
-    accepted: 'Studio B received your request. Your table is reserved only after Studio B personally confirms it.',
+    accepted: 'Your table request has been recorded. Your table is reserved once Studio B confirms it by email.',
   },
   tr: {
     invalid_input: 'Lütfen rezervasyon bilgilerinizi kontrol edin.',
@@ -24,7 +27,7 @@ const messages = {
     date_too_far: 'En fazla 180 gün sonrası için rezervasyon talebi gönderilebilir.',
     unavailable: 'Talebiniz şu anda gönderilemiyor. Lütfen +49 30 67392575 numarasını arayın.',
     unknown: 'Talebinizin gönderildiği doğrulanamadı. Tekrar göndermeden önce lütfen +49 30 67392575 numarasını arayın.',
-    accepted: 'Talebiniz Studio B’ye ulaştı. Rezervasyonunuz ancak Studio B’nin kişisel onayından sonra kesinleşir.',
+    accepted: 'Masa talebiniz kaydedildi. Masanız, Studio B e-postayla onayladıktan sonra rezerve edilmiş olur.',
   },
 };
 
@@ -79,8 +82,28 @@ function validate(values, language, now) {
   return { name, email, phone, note, website, requestId, guests, date, time };
 }
 
+function formwardData(booking, language) {
+  const { name, email, date, time, guests, requestId } = booking;
+  const reply = { v: 1, name, email, date, time, guests, requestId, language };
+  const draft = createReplyDraft(reply, 'accept');
+  const compose = new URL('https://mail.google.com/mail/u/');
+  compose.search = new URLSearchParams({
+    authuser: 'studio.b.bln@gmail.com', view: 'cm', fs: '1', to: email, su: draft.subject, body: draft.body,
+  });
+  const form = new URLSearchParams({
+    _gotcha: booking.website,
+    _subject: `Studio B · Reservierungsanfrage · ${date} ${time} · ${requestId}`, _replyto: email,
+    Name: name, 'E-Mail': email, Telefon: booking.phone, Termin: `${date} ${time} (Berlin)`,
+    Personen: String(guests), Sprache: language, Nachricht: booking.note, 'Anfrage-ID': requestId,
+    'OK – Zusage in Gmail vorbereiten': compose.href,
+  });
+  if (!email.includes('%')) form.set('Andere Antwort', createReplyLink(reply));
+  return form;
+}
+
 export function hasReservationEndpoint(endpoint) {
-  return typeof endpoint === 'string' && endpoint === endpoint.trim() && PUBLIC_ENDPOINT.test(endpoint);
+  return typeof endpoint === 'string' && endpoint === endpoint.trim() &&
+    (APPS_SCRIPT.test(endpoint) || FORMWARD.test(endpoint));
 }
 
 export async function submitReservation(values, { now = new Date() } = {}) {
@@ -94,15 +117,20 @@ export async function submitReservation(values, { now = new Date() } = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
   try {
-    // Simple CORS POST. Apps Script redirects the JSON receipt to googleusercontent.com.
+    const formward = FORMWARD.test(endpoint);
     const response = await fetch(endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({ ...booking, language }), mode: 'cors', credentials: 'omit',
-      redirect: 'follow', signal: controller.signal,
+      method: 'POST', mode: 'cors', credentials: 'omit', signal: controller.signal,
+      headers: formward ? { Accept: 'application/json' } : { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: formward ? formwardData(booking, language) : JSON.stringify({ ...booking, language }),
+      redirect: formward ? 'error' : 'follow',
     });
     const receipt = await response.json();
-    if (!response.ok || receipt?.success !== true || receipt.requestId !== booking.requestId) {
-      throw requestError('provider_error', language, response.status >= 500 || receipt?.code === 'delivery_unknown' || receipt?.success !== false);
+    const accepted = formward
+      ? response.status === 200 && receipt?.ok === true && typeof receipt.id === 'string' && receipt.id.trim().length > 0
+      : response.ok && receipt?.success === true && receipt.requestId === booking.requestId;
+    if (!accepted) {
+      const rejected = formward ? receipt?.ok === false : receipt?.success === false;
+      throw requestError('provider_error', language, !rejected || response.status >= 500 || receipt?.code === 'delivery_unknown');
     }
     return { success: true, requestId: booking.requestId, message: messages[language].accepted };
   } catch (error) {

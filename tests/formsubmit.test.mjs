@@ -148,3 +148,62 @@ test('timeout aborts once and reports uncertain delivery without automatic retry
   await rejected;
   assert.equal(calls.length, 1);
 });
+
+const formward = 'https://forms.formward.eu/f/exampleForm42';
+
+test('Formward sends one fixed-field request and a localized owner approval link', async t => {
+  const calls = browser(t, ['de', 'en', 'tr'].map(id => json({ ok: true, id, files: 0 })), 'https://studiob.bar', formward);
+  for (const [language, phrase] of [['de', 'bestätigen'], ['en', 'is confirmed'], ['tr', 'onaylıyoruz']]) {
+    const email = language === 'tr' ? 'guest%tag@example.invalid' : 'guest+test@example.invalid';
+    const result = await submitReservation({
+      ...booking, language, email, to: 'wrong@example.invalid', _replyto: 'fake@example.invalid',
+      _cc: 'private@example.invalid', _webhook: 'https://example.invalid/', 'Andere Antwort': 'https://example.invalid/',
+    }, { now });
+    assert.equal(result.success, true);
+    assert.equal(result.requestId, booking.requestId);
+    const { url, options } = calls.at(-1);
+    assert.equal(url, formward);
+    assert.deepEqual(options.headers, { Accept: 'application/json' });
+    assert.equal(options.method, 'POST');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.redirect, 'error');
+    const data = options.body;
+    assert.ok(data instanceof URLSearchParams);
+    assert.equal(data.get('_gotcha'), '');
+    assert.equal(data.get('_replyto'), email);
+    assert.ok(data.get('_subject').includes(booking.requestId));
+    assert.equal(data.get('Anfrage-ID'), booking.requestId);
+    assert.equal(data.get('Nachricht'), booking.note);
+    const link = new URL(data.get('OK – Zusage in Gmail vorbereiten'));
+    assert.equal(link.origin, 'https://mail.google.com');
+    assert.equal(link.searchParams.get('authuser'), 'studio.b.bln@gmail.com');
+    assert.equal(link.searchParams.get('to'), email);
+    assert.equal(link.searchParams.get('view'), 'cm');
+    assert.ok(link.searchParams.get('body').includes(phrase));
+    assert.ok(!link.searchParams.get('body').includes(booking.note));
+    assert.deepEqual([...link.searchParams.keys()].sort(), ['authuser', 'body', 'fs', 'su', 'to', 'view']);
+    for (const key of ['to', '_cc', '_webhook', '_next']) assert.equal(data.has(key), false);
+    if (email.includes('%')) assert.equal(data.has('Andere Antwort'), false);
+    else assert.match(data.get('Andere Antwort'), /^https:\/\/studiob\.bar\/reply\.html#v1=/);
+  }
+  assert.equal(calls.length, 3);
+});
+
+test('Formward rejects other destinations or non-positive receipts without sending again', async t => {
+  const replies = [
+    json({ ok: true, files: 0 }), // Spam acknowledgements have no stored submission ID.
+    json({ ok: true, id: ' ' }), json({ ok: 'true', id: 'submission' }), json({ ok: true, id: 'submission' }, 201),
+    json({ ok: false, error: 'submission limit reached' }, 402), json({ ok: false }, 429),
+  ];
+  const calls = browser(t, replies, 'https://studiob.bar', formward);
+  for (const wrong of [formward + '?to=public', formward + '#frag', formward + '/', 'https://forms.formward.eu.example/f/form', 'http://forms.formward.eu/f/form']) {
+    globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = wrong;
+    await assert.rejects(submitReservation(booking, { now }), { code: 'unavailable' });
+  }
+  assert.equal(calls.length, 0);
+  globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = formward;
+  for (const deliveryUnknown of [true, true, true, true, false, false]) {
+    await assert.rejects(submitReservation(booking, { now }), { code: 'provider_error', deliveryUnknown });
+  }
+  assert.equal(calls.length, 6);
+});

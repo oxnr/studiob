@@ -1,7 +1,7 @@
 # Studio B: Reservierungsanfragen per E-Mail
 
 Hinweis zur aktuellen Website: Dieser Worker ist eine ungenutzte Alternative.
-Die aktuelle Reservierungsfunktion verwendet `studiob-apps-script.gs` und das Studio-B-Postfach. Die Einrichtung steht in `../README.md`.
+Die aktuelle Reservierungsfunktion verwendet Formward und das Studio-B-Postfach. Die Einrichtung steht in `../README.md`. Das Apps-Script-Beispiel und der Worker sind alternative Implementierungen.
 
 Stand: 20. Oktober 2026. Produktionsvorbereiteter Worker für die statische
 Website `https://studiob.bar`. Noch nicht bereitgestellt, keine Zugangsdaten

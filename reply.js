@@ -1,4 +1,4 @@
-import { decodeReplyFragment, createReplyDraft, buildMailto, formatReplyDate } from './reservation-reply.js?v=20261021-reply-1';
+import { decodeReplyFragment, createReplyDraft, buildMailto, formatReplyDate } from './reservation-reply.js?v=20261202-formward';
 
 const get = id => document.getElementById(id);
 const languageNames = { de: 'Deutsch', en: 'Englisch', tr: 'Türkisch' };
