@@ -6,7 +6,7 @@ Stand: 21. Oktober 2026. Eigener Branch `codex/studio-b-reservations`.
 ## Status
 
 Produktive Version für GitHub Pages (`main`, Repository-Root, Domain `studiob.bar`).
-Das Formular erstellt einen adressierten E-Mail-Entwurf oder sendet über den konfigurierten Apps-Script-Dienst. Die produktive Betriebsart ergibt sich aus site-config.js.
+„Anfrage senden“ übermittelt die Anfrage über die in site-config.js konfigurierte Apps-Script-Web-App direkt an das Studio-B-Postfach.
 
 - Eigene Studio-B-Fotos, das originale Vektorlogo aus der gelieferten `STUDIO B.pdf` und warme dunkle Farbwelt. Die am 20.10.2026 gelieferten Fotos ergänzen Hero, Açaí-Bereich und eine aufklappbare Galerie.
 - Ergänzt: Tag-/Abendbereiche, Kontakt, Telefon, Formular und mobile Reservierungsnavigation.
@@ -35,17 +35,17 @@ Das erzeugt `dist/` mit ausschließlich auszuliefernden Dateien. Der private Sit
 
 ## E-Mail-Ablauf
 
-Bei leerem `reservationEndpoint` können Gäste die ausgefüllte Anfrage in ihrer Mail-App oder Gmail öffnen und senden. Der einzige Empfänger ist studio.b.bln@gmail.com. Ohne Mailprogramm lassen sich die Angaben kopieren oder das Team telefonisch erreichen. Ein Entwurf reserviert keinen Tisch.
+Für den Direktversand die Datei `server/studiob-apps-script.gs` im Apps-Script-Projekt „Studio B Reservierungsanfragen“ des Betreiberkontos bereitstellen. Die Web-App führt den Code als Betreiber aus und benötigt für anonyme Gäste öffentlichen Zugriff. Der Empfänger ist im Dienst fest vorgegeben. Beim Update eine neue Version für die bestehende Bereitstellung wählen. Die öffentliche HTTPS-Adresse mit der Endung /exec in site-config.js eintragen und die Cache-Versionen prüfen. Bei fehlendem oder ungültigem Endpoint zeigt die Website eine Telefonalternative und deaktiviert das Formular. Nach jeder Umstellung mit einer eindeutig gekennzeichneten Testanfrage und derselben Anfrage-ID den Eingang im Betreiberpostfach überprüfen.
 
-Für den Direktversand die Datei `server/studiob-apps-script.gs` im Apps-Script-Projekt „Studio B Reservierungsanfragen“ des Betreiberkontos bereitstellen. Die Web-App führt den Code als Betreiber aus und benötigt für anonyme Gäste öffentlichen Zugriff. Sie versendet ausschließlich ans Betreiberpostfach. Beim Update eine neue Version für die bestehende Bereitstellung wählen. Die öffentliche HTTPS-Adresse mit der Endung /exec in site-config.js eintragen und die Cache-Versionen prüfen. Für einen Rückwechsel zum Entwurfsmodus den Endpoint leeren. Nach jeder Umstellung mit einer eindeutig gekennzeichneten Testanfrage und derselben Anfrage-ID den Eingang im Betreiberpostfach überprüfen.
+Für Funktionstests kann die Skripteigenschaft `TEST_CC_EMAIL` gesetzt werden. Eine Kopie erhält diese Adresse ausschließlich bei Anfragen mit derselben Gastadresse und nur bis 5. Dezember 2026 um 00:00 Uhr (Berlin). Durch Entfernen der Eigenschaft endet der Test früher.
 
 Außerhalb von `https://studiob.bar` läuft das Formular als klar gekennzeichnete Vorschau ohne Versand. Ohne JavaScript bleibt der Absende-Button deaktiviert und eine Telefonalternative sichtbar. Der zuvor vorbereitete Worker (`server/` und `reservation-service.js`) bleibt als ungenutzte Alternative erhalten; er ist nicht bereitgestellt und wird nicht von `app.js` geladen.
 
-Die Gestaltung verwendet ausschließlich vorhandene und vom Nutzer gelieferte Studio-B-Aufnahmen. Die eigenen Informationsseiten sind verlinkt; die konkrete Verarbeitung der Reservierungsanfrage ist zusätzlich direkt im Formular erläutert.
+Die Gestaltung verwendet ausschließlich vorhandene und vom Nutzer gelieferte Studio-B-Aufnahmen. Die eigenen Informationsseiten sind verlinkt; das Formular verlinkt direkt auf die Datenschutzhinweise zur Reservierung.
 
 ## Antworten auf Reservierungsanfragen
 
-Neue Anfrage-E-Mails enthalten das Feld „Anfrage beantworten“ mit einem Link auf `reply.html`. Das Team kann eine Zusage, Absage, einen Vorschlag 30 Minuten früher/später, einen anderen Termin oder eine eigene Rückfrage vorbereiten. Die festen Texte folgen der Sprache des Gastes (DE/EN/TR); eigene Rückfragen werden nicht automatisch übersetzt. Betreff und Nachricht bleiben bearbeitbar. „Entwurf in Gmail öffnen“ öffnet Gmail mit Gastadresse, Betreff und Antworttext. Das Team sendet dort selbst über das Studio-B-Konto. Vor dem Senden das Studio-B-Absenderkonto, den Empfänger und die Verfügbarkeit prüfen. Alternativ kann der Text in die Antwort auf die Originalmail kopiert werden. Ein neuer Mailentwurf wird nicht zwingend dem ursprünglichen Mailthread zugeordnet.
+„OK“ in der Anfrage-E-Mail öffnet den Gmail-Entwurf für die Zusage direkt. Für weitere Antworten gibt es einen Link auf `reply.html`. Das Team kann eine Zusage, Absage, einen Vorschlag 30 Minuten früher/später, einen anderen Termin oder eine eigene Rückfrage vorbereiten. Die festen Texte folgen der Sprache des Gastes (DE/EN/TR); eigene Rückfragen werden nicht automatisch übersetzt. Betreff und Nachricht bleiben bearbeitbar. „Entwurf in Gmail öffnen“ öffnet Gmail mit Gastadresse, Betreff und Antworttext. Das Team sendet dort selbst über das Studio-B-Konto. Vor dem Senden das Studio-B-Absenderkonto, den Empfänger und die Verfügbarkeit prüfen. Alternativ kann der Text in die Antwort auf die Originalmail kopiert werden. Ein neuer Mailentwurf wird nicht zwingend dem ursprünglichen Mailthread zugeordnet.
 
 `reservation-reply.js` kodiert ausschließlich Name, Gast-E-Mail, Datum, Uhrzeit, Personen, Sprache und Anfrage-ID im URL-Fragment. Telefonnummer und freie Gastnachricht bleiben aus dem Link heraus. Der Link ist nicht verschlüsselt und kein Authentizitätsnachweis: Originalmail und Angaben abgleichen, Link nicht weitergeben. Die Seite liest das Fragment, entfernt es aus der Adresszeile und behält die Daten nur im Arbeitsspeicher. Nach Neuladen den ursprünglichen E-Mail-Link erneut öffnen. Keine zusätzliche Datenbank, Anmeldung, Versand-API oder Speicherung eines Bearbeitungsstatus. Alte E-Mails erhalten nachträglich keinen Link; dort direkt antworten. Seltene Gastadressen mit Prozentzeichen bekommen ebenfalls die normale Antwortmöglichkeit, damit die konservative `mailto:`-Validierung keine Reservierungsanfrage verhindert.
 
@@ -55,7 +55,7 @@ Die Bedienung muss nach Änderungen anhand einer eindeutig markierten Live-Testm
 
 `impressum.html` und `datenschutz.html` liegen auf der eigenen Domain; Startseite, Formular und Speisekarte verlinken sie direkt. Die Seiten sind derzeit deutsch. Der Nutzer hat am 21.10.2026 „Studio B“ ausdrücklich als Platzhalter für den noch nicht bestätigten rechtlichen Betreiber erlaubt. Die alte Website lieferte bei der erneuten Prüfung HTTP 503. Aus dem Google-Ads-Zahlungsprofil wird keine Betreiberidentität abgeleitet.
 
-Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den tatsächlichen Ablauf mit GitHub Pages, die beiden Versandwege und Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
+Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den tatsächlichen Ablauf mit GitHub Pages, Google Apps Script und Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
 
 ## Veröffentlichung und Rücknahme
 

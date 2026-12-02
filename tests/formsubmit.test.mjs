@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { submitReservation } from '../formsubmit-service.js';
-import { decodeReplyFragment } from '../reservation-reply.js';
 
 const endpoint = 'https://script.google.com/macros/s/test_deployment_id_not_a_real_id/exec';
 const now = new Date('2026-10-20T10:00:00Z');
@@ -44,27 +43,15 @@ test('previews send nothing; missing live configuration fails instead of claimin
   assert.deepEqual(await submitReservation(booking, { now }), { preview: true });
   globalThis.location.origin = 'https://studiob.bar';
   globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = '';
-  const result = await submitReservation(booking, { now });
-  assert.equal(result.success, undefined);
-  const draft = result.draft;
-  const mailto = new URL(draft.mailto);
-  assert.equal(mailto.pathname, 'studio.b.bln@gmail.com');
-  assert.equal(mailto.searchParams.get('body'), draft.body);
-  const gmail = new URL(draft.gmail);
-  assert.equal(gmail.searchParams.get('to'), mailto.pathname);
-  assert.equal(gmail.searchParams.get('body'), draft.body);
-  assert.match(draft.body, /Window seat/);
-  const reply = decodeReplyFragment(new URL(draft.body.split('\r\n').at(-1)).hash);
-  assert.equal(reply.email, booking.email);
-  assert.equal(reply.requestId, booking.requestId);
+  await assert.rejects(submitReservation(booking, { now }), { code: 'unavailable' });
   assert.equal(calls.length, 0);
 });
 
-test('unexpected endpoint generates a draft only', async t => {
+test('unexpected endpoint leaves the form unavailable and does not transmit data', async t => {
   const calls = browser(t);
   for (const value of ['https://formsubmit.co/ajax/old', endpoint + '?target=other', endpoint.replace('script.google.com','example.invalid'), endpoint + '\n']) {
     globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = value;
-    assert.ok((await submitReservation(booking, { now })).draft);
+    await assert.rejects(submitReservation(booking, { now }), { code: 'unavailable' });
   }
   assert.equal(calls.length, 0);
 });
@@ -84,11 +71,11 @@ test('native request sends validated fields and accepts only its receipt', async
 });
 
 test('addresses unsupported by the reply helper remain usable for correspondence', async t => {
-  const calls = browser(t, [], 'https://studiob.bar', '');
-  const {draft} = await submitReservation({ ...booking, email: 'guest%tag@example.invalid' }, { now });
-  assert.match(draft.body, /guest%tag@example.invalid/);
-  assert.doesNotMatch(draft.body, /reply.html/);
-  assert.equal(calls.length, 0);
+  const calls = browser(t, [json(success)]);
+  const email = 'guest%tag@example.invalid';
+  const result = await submitReservation({ ...booking, email }, { now });
+  assert.equal(result.success, true);
+  assert.equal(JSON.parse(calls[0].options.body).email, email);
 });
 
 test('invalid inputs and honeypot are rejected before network activity', async t => {
@@ -142,8 +129,8 @@ test('provider errors, malformed responses and unknown success shapes fail witho
   for (const [, deliveryUnknown] of failures) {
     await assert.rejects(submitReservation({ ...booking, language: 'en' }, { now }), error => {
       assert.equal(error.deliveryUnknown, deliveryUnknown);
-      assert.equal(error.draft.to, 'studio.b.bln@gmail.com');
-      assert.match(error.message, /Please call Studio B/);
+      assert.equal(error.draft, undefined);
+      assert.match(error.message, /Please call \+49 30 67392575/);
       return true;
     });
   }

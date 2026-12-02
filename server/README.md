@@ -1,8 +1,7 @@
 # Studio B: Reservierungsanfragen per E-Mail
 
 Hinweis zur aktuellen Website: Dieser Worker ist eine ungenutzte Alternative.
-Die aktive Implementierung verwendet gemäß Nutzerwunsch den einfachen
-FormSubmit-AJAX-Adapter und das Studio-B-Gmail-Postfach; siehe `../README.md`.
+Die aktuelle Reservierungsfunktion verwendet `studiob-apps-script.gs` und das Studio-B-Postfach. Die Einrichtung steht in `../README.md`.
 
 Stand: 20. Oktober 2026. Produktionsvorbereiteter Worker für die statische
 Website `https://studiob.bar`. Noch nicht bereitgestellt, keine Zugangsdaten

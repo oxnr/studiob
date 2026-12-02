@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
   <link rel="stylesheet" href="./redesign.css?v=20261021-reply-1">
   <script src="./site-config.js?v=20261202-request"></script>
-  <script type="module" src="./app.js?v=20261202-request"></script>
+  <script type="module" src="./app.js?v=20261202-direct"></script>
 </head>
 <body>
   <a href="#main" class="skip-link" data-i18n="skip">Zum Inhalt</a>
@@ -122,16 +122,13 @@
 
     <section id="reservieren" class="reservation-section section-pad">
       <div class="reservation-copy">
-        <p class="eyebrow" data-i18n="reservationEyebrow">04 / BIS GLEICH IM STUDIO</p>
-        <h2><span data-i18n="reservationFirst">Ein Tisch.</span><br><em data-i18n="reservationSecond">Eure Zeit.</em></h2>
-        <p data-i18n="reservationCopy">Frühstück zu zweit oder ein Abend mit Freunden? Frag euren Wunschtermin online an oder ruf uns direkt an.</p>
+        <h2 data-i18n="reserve">Tisch anfragen</h2>
         <p class="reservation-note" data-i18n="reservationNote">Dein Tisch ist erst nach unserer Zusage reserviert.</p>
         <div class="phone-help"><span data-i18n="phoneHelp">Lieber persönlich? Ruf uns an.</span><a href="tel:+493067392575">030 67392575 ↗</a></div>
       </div>
       <div class="reservation-card">
-        <div class="form-header"><span data-i18n="formTitle">DEINE RESERVIERUNGSANFRAGE</span><span aria-hidden="true">↗</span></div>
         <p class="preview-note" id="preview-note" hidden data-i18n="previewNote">Designvorschau: Hier werden keine Anfragen versendet. Du kannst das Formular ausprobieren.</p>
-        <p class="preview-note" id="reservation-unavailable" hidden data-i18n="bookingPending">Online-Anfragen werden gerade eingerichtet. Bitte reserviere bis dahin telefonisch: 030 67392575.</p>
+        <p class="preview-note" id="reservation-unavailable" hidden data-i18n="unavailable">Online-Anfragen sind gerade nicht verfügbar. Bitte ruf uns unter 030 67392575 an.</p>
         <form id="reservation-form" method="post" action="#reservieren">
           <div class="form-row three">
             <label><span data-i18n="guestsLabel">Personen</span><select name="guests" required aria-label="Personen"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option></select></label>
@@ -146,18 +143,9 @@
           </div>
           <label><span data-i18n="noteLabel">Deine Nachricht (optional)</span><textarea name="note" rows="2" maxlength="1000" data-i18n-placeholder="notePlaceholder" placeholder="Gibt es noch etwas, das wir wissen sollten?"></textarea></label>
           <div class="honeypot" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-          <details class="reservation-privacy">
-            <summary data-i18n="bookingPrivacyTitle">Datenschutz zur Reservierungsanfrage</summary>
-            <p data-i18n="bookingPrivacy">Studio B verarbeitet deine Angaben, um deine Tischanfrage per E-Mail zu beantworten. Bitte trage keine sensiblen Daten in das Nachrichtenfeld ein.</p>
-          </details>
-          <label class="consent"><input type="checkbox" name="privacy" required><span><span data-i18n="consent">Ich habe die Hinweise zum Datenschutz gelesen. Meine Angaben werden zur Bearbeitung der Anfrage verwendet.</span> <a class="privacy-link" href="./datenschutz.html#reservierung" target="_blank" rel="noopener" data-i18n="privacy">Datenschutz</a></span></label>
-          <button class="button button-dark submit" type="submit" disabled><span data-i18n="submit">Tisch unverbindlich anfragen</span><span aria-hidden="true">↗</span></button>
+          <label class="consent"><input type="checkbox" name="privacy" required><span><span data-i18n="consent">Ich habe die Datenschutzhinweise gelesen.</span> <a class="privacy-link" href="./datenschutz.html#reservierung" target="_blank" rel="noopener" data-i18n="privacy">Datenschutz</a></span></label>
+          <button class="button button-dark submit" type="submit" disabled><span data-i18n="submit">Anfrage senden</span><span aria-hidden="true">↗</span></button>
           <div class="form-status" id="form-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
-          <div id="guest-draft" hidden>
-            <a class="button button-dark" id="guest-mail" data-i18n="openGuestMail">Mail-App öffnen</a>
-            <a class="button button-cream" id="guest-gmail" target="_blank" rel="noopener noreferrer" data-i18n="openGuestGmail">Gmail öffnen</a>
-            <details><summary data-i18n="copyGuestDraft">Empfänger und Nachricht zum Kopieren</summary><pre id="guest-copy" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
-          </div>
         </form>
         <noscript><p>Bitte aktiviere JavaScript oder reserviere telefonisch unter <a href="tel:+493067392575">030 67392575</a>.</p></noscript>
       </div>

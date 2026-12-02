@@ -1,5 +1,3 @@
-import { createReplyLink } from './reservation-reply.js?v=20261021-reply-1';
-
 const PUBLIC_ENDPOINT = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,160}\/exec$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@<>(),;:"\\\u0000-\u001f\u007f]{1,64}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i;
@@ -8,24 +6,24 @@ const messages = {
     invalid_input: 'Bitte prüfe deine Reservierungsangaben.',
     past_slot: 'Bitte wähle einen Termin in der Zukunft.',
     date_too_far: 'Reservierungsanfragen sind bis zu 180 Tage im Voraus möglich.',
-    unavailable: 'Die Anfrage kann gerade nicht gesendet werden. Bitte rufe Studio B an.',
-    unknown: 'Der Versand konnte nicht bestätigt werden. Bitte rufe Studio B an, bevor du erneut anfragst.',
+    unavailable: 'Die Anfrage kann gerade nicht gesendet werden. Bitte ruf 030 67392575 an.',
+    unknown: 'Der Versand konnte nicht bestätigt werden. Bitte ruf vor einer weiteren Anfrage 030 67392575 an.',
     accepted: 'Studio B hat deine Anfrage erhalten. Dein Tisch ist erst nach persönlicher Bestätigung durch Studio B reserviert.',
   },
   en: {
     invalid_input: 'Please check your reservation details.',
     past_slot: 'Please choose a future date and time.',
     date_too_far: 'Reservations can be requested up to 180 days ahead.',
-    unavailable: 'Your request cannot be sent right now. Please call Studio B.',
-    unknown: 'We could not confirm that your request was sent. Please call Studio B before submitting again.',
+    unavailable: 'Your request cannot be sent right now. Please call +49 30 67392575.',
+    unknown: 'We could not confirm that your request was sent. Please call +49 30 67392575 before submitting again.',
     accepted: 'Studio B received your request. Your table is reserved only after Studio B personally confirms it.',
   },
   tr: {
     invalid_input: 'Lütfen rezervasyon bilgilerinizi kontrol edin.',
     past_slot: 'Lütfen gelecekteki bir tarih ve saat seçin.',
     date_too_far: 'En fazla 180 gün sonrası için rezervasyon talebi gönderilebilir.',
-    unavailable: 'Talebiniz şu anda gönderilemiyor. Lütfen Studio B’yi arayın.',
-    unknown: 'Talebinizin gönderildiği doğrulanamadı. Tekrar göndermeden önce lütfen Studio B’yi arayın.',
+    unavailable: 'Talebiniz şu anda gönderilemiyor. Lütfen +49 30 67392575 numarasını arayın.',
+    unknown: 'Talebinizin gönderildiği doğrulanamadı. Tekrar göndermeden önce lütfen +49 30 67392575 numarasını arayın.',
     accepted: 'Talebiniz Studio B’ye ulaştı. Rezervasyonunuz ancak Studio B’nin kişisel onayından sonra kesinleşir.',
   },
 };
@@ -81,21 +79,8 @@ function validate(values, language, now) {
   return { name, email, phone, note, website, requestId, guests, date, time };
 }
 
-// A second route uses the guest's own email account, only on an explicit click.
-function emailDraft(booking, language) {
-  const { date, time, guests, name, email, phone, note, requestId } = booking;
-  const to = 'studio.b.bln@gmail.com';
-  const subject = `Studio B · Reservierungsanfrage · ${date} ${time} · ${requestId}`;
-  const replyLink = email.includes('%') ? '' : createReplyLink({ ...booking, language });
-  const body = [
-    `Name: ${name}`, `E-Mail: ${email}`, `Telefon: ${phone}`,
-    `Termin: ${date} ${time} (Europe/Berlin)`, `Personen: ${guests}`, `Sprache: ${language}`,
-    `Anfrage-ID: ${requestId}`, note && `Nachricht: ${note}`,
-    replyLink && `Studio-B-Team · Anfrage beantworten:\r\n${replyLink}`
-  ].filter(Boolean).join('\r\n');
-  const gmail = new URL('https://mail.google.com/mail/');
-  gmail.search = new URLSearchParams({ view: 'cm', fs: '1', to, su: subject, body });
-  return { to, subject, body, mailto: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, gmail: gmail.href };
+export function hasReservationEndpoint(endpoint) {
+  return typeof endpoint === 'string' && endpoint === endpoint.trim() && PUBLIC_ENDPOINT.test(endpoint);
 }
 
 export async function submitReservation(values, { now = new Date() } = {}) {
@@ -104,9 +89,7 @@ export async function submitReservation(values, { now = new Date() } = {}) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw requestError('invalid_input', language);
   const booking = validate(values, language, now);
   const endpoint = globalThis.window?.STUDIO_B_CONFIG?.reservationEndpoint;
-  if (typeof endpoint !== 'string' || endpoint !== endpoint.trim() || !PUBLIC_ENDPOINT.test(endpoint)) {
-    return { draft: emailDraft(booking, language) };
-  }
+  if (!hasReservationEndpoint(endpoint)) throw requestError('unavailable', language);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
@@ -123,9 +106,8 @@ export async function submitReservation(values, { now = new Date() } = {}) {
     }
     return { success: true, requestId: booking.requestId, message: messages[language].accepted };
   } catch (error) {
-    const failure = error.code === 'provider_error' ? error : requestError('network_error', language, true);
-    failure.draft = emailDraft(booking, language);
-    throw failure;
+    if (error.code === 'provider_error') throw error;
+    throw requestError('network_error', language, true);
   } finally {
     clearTimeout(timeout);
   }

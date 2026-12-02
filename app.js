@@ -1,18 +1,15 @@
-import { translations } from './translations.js?v=20261202-request';
-import { submitReservation } from './formsubmit-service.js?v=20261202-request';
+import { translations } from './translations.js?v=20261202-direct';
+import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261202-direct';
 
 const form = document.querySelector('#reservation-form');
 const status = document.querySelector('#form-status');
 const submitButton = form.querySelector('[type="submit"]');
 const config = window.STUDIO_B_CONFIG || {};
 const preview = location.origin !== 'https://studiob.bar';
-const formEnabled = preview || (config.reservationEnabled === true);
+const formEnabled = preview || (config.reservationEnabled === true && hasReservationEndpoint(config.reservationEndpoint));
 const languages = ['de', 'en', 'tr'];
 const requestedLanguage = new URL(location.href).searchParams.get('lang');
 let language = languages.includes(requestedLanguage) ? requestedLanguage : 'de';
-const draftPanel = document.querySelector('#guest-draft');
-const submitLabel = !preview && !config.reservationEndpoint ? 'prepareDraft' : 'submit';
-submitButton.querySelector('[data-i18n]').dataset.i18n = submitLabel;
 let submitting = false;
 let completed = false;
 let lastPayload = '';
@@ -107,20 +104,12 @@ function showStatus(message, error = false) {
   status.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 
-function showDraft(draft) {
-  document.querySelector('#guest-mail').href = draft.mailto;
-  document.querySelector('#guest-gmail').href = draft.gmail;
-  document.querySelector('#guest-copy').textContent = [draft.to, draft.subject, draft.body].join('\n\n');
-  draftPanel.hidden = false;
-}
-
 document.querySelector('#preview-note').hidden = !preview;
 document.querySelector('#reservation-unavailable').hidden = formEnabled;
 
 form.addEventListener('input', () => {
   if (!submitting && !completed) {
     status.hidden = true;
-    draftPanel.hidden = true;
   }
 });
 
@@ -151,14 +140,10 @@ form.addEventListener('submit', async event => {
   submitButton.disabled = true;
   submitButton.querySelector('[data-i18n]').textContent = t('sending');
   status.hidden = true;
-  draftPanel.hidden = true;
   try {
     const result = await submitReservation(values);
     if (result.preview) {
       showStatus(t('previewSuccess'));
-    } else if (result.draft) {
-      showStatus(t('draftReady'));
-      showDraft(result.draft);
     } else if (result.success === true) {
       completed = true;
       showStatus(result.message || t('sent'));
@@ -167,14 +152,12 @@ form.addEventListener('submit', async event => {
       showStatus(t('networkError'),true);
     }
   } catch (error) {
-    const message = error.deliveryUnknown ? t('retryWarning') : (error.message || t('networkError'));
-    showStatus(message,true);
-    if (error.draft) showDraft(error.draft);
+    showStatus(error.message || t('networkError'),true);
   } finally {
     submitting = false;
     fields.forEach(input => { input.disabled = completed; });
     submitButton.disabled = completed;
-    submitButton.querySelector('[data-i18n]').textContent = completed ? t('sentShort') : t(submitLabel);
+    submitButton.querySelector('[data-i18n]').textContent = completed ? t('sentShort') : t('submit');
   }
 });
 

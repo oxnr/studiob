@@ -48,6 +48,44 @@ function validateReservation(input, now) {
   return {requestId, name, email, phone, note, date, time, guests, language};
 }
 
+function ownerEmail(b) {
+  const owner = 'studio.b.bln@gmail.com';
+  const date = b.date.split('-').reverse().join('.');
+  const slot = b.date + ' ' + b.time;
+  const copy = {
+    de: ['Deine Tischreservierung', 'Hallo ' + b.name + ',', 'wir bestätigen deinen Tisch für ' +
+      b.guests + (b.guests === 1 ? ' Person' : ' Personen') + ' am ' + date + ' um ' + b.time + ' Uhr.', 'Liebe Grüße\nDein Studio-B-Team'],
+    en: ['Your table reservation', 'Hi ' + b.name + ',', 'your table for ' +
+      b.guests + (b.guests === 1 ? ' guest' : ' guests') + ' on ' + b.date + ' at ' + b.time + ' is confirmed.', 'Best wishes,\nYour Studio B team'],
+    tr: ['Masa rezervasyonunuz', 'Merhaba ' + b.name + ',', date + ' günü saat ' + b.time + ' için ' +
+      b.guests + ' kişilik masa rezervasyonunuzu onaylıyoruz.', 'Sevgiler,\nStudio B ekibi']
+  }[b.language];
+  const compose = 'https://mail.google.com/mail/u/?view=cm&fs=1&authuser=' + encodeURIComponent(owner) +
+    '&to=' + encodeURIComponent(b.email) + '&su=' + encodeURIComponent('Studio B · ' + copy[0] + ' · ' + slot) +
+    '&body=' + encodeURIComponent(copy.slice(1).join('\n\n') + '\nOranienstraße 168 · 10999 Berlin');
+  const reply = {v:1, name:b.name, email:b.email, date:b.date, time:b.time,
+    guests:b.guests, language:b.language, requestId:b.requestId};
+  const more = b.email.includes('%') ? '' : 'https://studiob.bar/reply.html#v1=' +
+    Utilities.base64EncodeWebSafe(JSON.stringify(reply), Utilities.Charset.UTF_8).replace(/=+$/, '');
+  const fields = ['Termin: ' + date + ', ' + b.time + ' Uhr (Berlin) · ' + b.guests + (b.guests === 1 ? ' Person' : ' Personen'),
+    'Name: ' + b.name, 'E-Mail: ' + b.email, 'Telefon: ' + b.phone, 'Sprache: ' + b.language,
+    b.note && 'Nachricht: ' + b.note].filter(Boolean).join('\n');
+  function html(value) {
+    return value.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+  }
+  const hint = 'OK öffnet die Zusage als Entwurf in Gmail. Prüfen und auf „Senden“ klicken.';
+  return {
+    to:owner, replyTo:b.email, name:'Studio B Reservierung',
+    subject:'Studio B · Reservierungsanfrage · ' + slot + ' · ' + b.requestId,
+    body:['Neue Tischanfrage', fields, hint, compose, more && 'Andere Antwort: ' + more,
+      'Anfrage-ID: ' + b.requestId].filter(Boolean).join('\n\n'),
+    htmlBody:'<h2>Neue Tischanfrage</h2><p>' + html(fields).replace(/\r\n|\r|\n/g, '<br>') + '</p>' +
+      '<p><a style="display:inline-block;background:#381b21;color:#fff;padding:12px 24px;text-decoration:none" href="' +
+      html(compose) + '">OK – Zusage vorbereiten</a></p><p>' + hint + '</p>' +
+      (more ? '<p><a href="' + html(more) + '">Andere Antwort</a></p>' : '') + '<small>Anfrage-ID: ' + b.requestId + '</small>'
+  };
+}
+
 function deliverReservation(b) {
   const key = 'reservation:' + b.requestId;
   const digest = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
@@ -72,20 +110,14 @@ function deliverReservation(b) {
       }
       if (now - Number(stamp) < 600000) recent++;
     }
-    if (recent >= 15 || MailApp.getRemainingDailyQuota() < 1) return {success:false, code:'unavailable'};
-    const reply = {v:1, name:b.name, email:b.email, date:b.date, time:b.time,
-      guests:b.guests, language:b.language, requestId:b.requestId};
-    const link = 'https://studiob.bar/reply.html#v1=' +
-      Utilities.base64EncodeWebSafe(JSON.stringify(reply), Utilities.Charset.UTF_8).replace(/=+$/, '');
-    const body = ['Neue unverbindliche Tischanfrage', b.name, b.email, b.phone,
-      b.date + ', ' + b.time + ' Uhr (Berlin) · ' + b.guests + ' Personen', 'Sprache: ' + b.language,
-      'Nachricht: ' + (b.note || '–'), 'Anfrage-ID: ' + b.requestId, '',
-      b.email.includes('%') ? 'Bitte direkt auf diese E-Mail antworten.' : 'Anfrage beantworten:\n' + link].join('\n');
+    const testAddress = (records.TEST_CC_EMAIL || '').trim().toLowerCase();
+    const copyTest = now < Date.parse('2026-12-05T00:00:00+01:00') && b.email.toLowerCase() === testAddress;
+    if (recent >= 15 || MailApp.getRemainingDailyQuota() < (copyTest ? 2 : 1)) return {success:false, code:'unavailable'};
+    const message = ownerEmail(b);
+    if (copyTest) message.cc = testAddress;
     // Keep an ambiguous attempt when MailApp throws or the completion write fails.
     props.setProperty(key, now + '|pending|' + digest);
-    MailApp.sendEmail({to:'studio.b.bln@gmail.com', replyTo:b.email,
-      subject:'Studio B · Reservierungsanfrage · ' + b.date + ' ' + b.time + ' · ' + b.requestId,
-      body, name:'Studio B Reservierung'});
+    MailApp.sendEmail(message);
     props.setProperty(key, now + '|sent|' + digest);
     return {success:true, requestId:b.requestId};
   } finally { lock.releaseLock(); }
