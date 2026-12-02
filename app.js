@@ -1,4 +1,4 @@
-import { translations } from './translations.js?v=20261202-direct';
+import { translations } from './translations.js?v=20261202-release';
 import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261202-direct';
 
 const form = document.querySelector('#reservation-form');
@@ -106,6 +106,7 @@ function showStatus(message, error = false) {
 
 document.querySelector('#preview-note').hidden = !preview;
 document.querySelector('#reservation-unavailable').hidden = formEnabled;
+form.hidden = !formEnabled;
 
 form.addEventListener('input', () => {
   if (!submitting && !completed) {
