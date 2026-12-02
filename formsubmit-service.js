@@ -1,6 +1,6 @@
 import { createReplyLink } from './reservation-reply.js?v=20261021-reply-1';
 
-const PUBLIC_ENDPOINT = /^https:\/\/formsubmit\.co\/ajax\/[A-Za-z0-9_-]{20,128}$/;
+const PUBLIC_ENDPOINT = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,160}\/exec$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@<>(),;:"\\\u0000-\u001f\u007f]{1,64}@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i;
 const messages = {
@@ -8,28 +8,25 @@ const messages = {
     invalid_input: 'Bitte prüfe deine Reservierungsangaben.',
     past_slot: 'Bitte wähle einen Termin in der Zukunft.',
     date_too_far: 'Reservierungsanfragen sind bis zu 180 Tage im Voraus möglich.',
-    activation_required: 'Der E-Mail-Versand wird noch eingerichtet. Bitte reserviere telefonisch bei Studio B.',
     unavailable: 'Die Anfrage kann gerade nicht gesendet werden. Bitte rufe Studio B an.',
     unknown: 'Der Versand konnte nicht bestätigt werden. Bitte rufe Studio B an, bevor du erneut anfragst.',
-    accepted: 'Deine Anfrage wurde an den Versanddienst übergeben. Dein Tisch ist erst nach persönlicher Bestätigung durch Studio B reserviert.',
+    accepted: 'Studio B hat deine Anfrage erhalten. Dein Tisch ist erst nach persönlicher Bestätigung durch Studio B reserviert.',
   },
   en: {
     invalid_input: 'Please check your reservation details.',
     past_slot: 'Please choose a future date and time.',
     date_too_far: 'Reservations can be requested up to 180 days ahead.',
-    activation_required: 'Email delivery is still being set up. Please call Studio B to reserve.',
     unavailable: 'Your request cannot be sent right now. Please call Studio B.',
     unknown: 'We could not confirm that your request was sent. Please call Studio B before submitting again.',
-    accepted: 'Your request was accepted by the mail service. Your table is reserved only after Studio B personally confirms it.',
+    accepted: 'Studio B received your request. Your table is reserved only after Studio B personally confirms it.',
   },
   tr: {
     invalid_input: 'Lütfen rezervasyon bilgilerinizi kontrol edin.',
     past_slot: 'Lütfen gelecekteki bir tarih ve saat seçin.',
     date_too_far: 'En fazla 180 gün sonrası için rezervasyon talebi gönderilebilir.',
-    activation_required: 'E-posta gönderimi henüz hazırlanıyor. Rezervasyon için lütfen Studio B’yi arayın.',
     unavailable: 'Talebiniz şu anda gönderilemiyor. Lütfen Studio B’yi arayın.',
     unknown: 'Talebinizin gönderildiği doğrulanamadı. Tekrar göndermeden önce lütfen Studio B’yi arayın.',
-    accepted: 'Talebiniz e-posta hizmeti tarafından kabul edildi. Rezervasyonunuz ancak Studio B’nin kişisel onayından sonra kesinleşir.',
+    accepted: 'Talebiniz Studio B’ye ulaştı. Rezervasyonunuz ancak Studio B’nin kişisel onayından sonra kesinleşir.',
   },
 };
 
@@ -84,69 +81,52 @@ function validate(values, language, now) {
   return { name, email, phone, note, website, requestId, guests, date, time };
 }
 
-/**
- * No live requests from previews. FormSubmit does not guarantee idempotency:
- * requestId is correspondence metadata only, and this adapter never retries.
- * Validation here improves UX; it is not a substitute for provider-side controls.
- */
+// A second route uses the guest's own email account, only on an explicit click.
+function emailDraft(booking, language) {
+  const { date, time, guests, name, email, phone, note, requestId } = booking;
+  const to = 'studio.b.bln@gmail.com';
+  const subject = `Studio B · Reservierungsanfrage · ${date} ${time} · ${requestId}`;
+  const replyLink = email.includes('%') ? '' : createReplyLink({ ...booking, language });
+  const body = [
+    `Name: ${name}`, `E-Mail: ${email}`, `Telefon: ${phone}`,
+    `Termin: ${date} ${time} (Europe/Berlin)`, `Personen: ${guests}`, `Sprache: ${language}`,
+    `Anfrage-ID: ${requestId}`, note && `Nachricht: ${note}`,
+    replyLink && `Studio-B-Team · Anfrage beantworten:\r\n${replyLink}`
+  ].filter(Boolean).join('\r\n');
+  const gmail = new URL('https://mail.google.com/mail/');
+  gmail.search = new URLSearchParams({ view: 'cm', fs: '1', to, su: subject, body });
+  return { to, subject, body, mailto: `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, gmail: gmail.href };
+}
+
 export async function submitReservation(values, { now = new Date() } = {}) {
-  const endpoint = globalThis.window?.STUDIO_B_CONFIG?.reservationEndpoint;
   if (globalThis.location?.origin !== 'https://studiob.bar') return { preview: true };
   const language = ['de', 'en', 'tr'].includes(values?.language) ? values.language : 'de';
-  // Only a configured public, opaque form ID is allowed; never publish a recipient address.
-  if (typeof endpoint !== 'string' || endpoint !== endpoint.trim() || !PUBLIC_ENDPOINT.test(endpoint)) {
-    throw requestError('configuration_missing', language);
-  }
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw requestError('invalid_input', language);
   const booking = validate(values, language, now);
-  // Whitelist every transmitted field: caller-supplied _cc, recipient, etc. are never forwarded.
-  const payload = {
-    name: booking.name,
-    email: booking.email,
-    Datum: booking.date.split('-').reverse().join('.'),
-    Uhrzeit: `${booking.time} (Europe/Berlin)`,
-    Personen: booking.guests,
-    Telefon: booking.phone,
-    Nachricht: booking.note || 'Keine',
-    Sprache: language,
-    'Anfrage-ID': booking.requestId,
-    // Keep unusual valid addresses deliverable even when the mailto helper cannot use them safely.
-    'Anfrage beantworten': booking.email.includes('%')
-      ? 'Bitte direkt auf diese E-Mail antworten; für diese Adresse ist kein Antwortlink verfügbar.'
-      : createReplyLink({ ...booking, language }),
-    Hinweis: 'Reservierungsanfrage, noch keine bestätigte Buchung. Bitte Verfügbarkeit prüfen und dem Gast persönlich antworten.',
-    _subject: `Studio B · Reservierungsanfrage · ${booking.date} ${booking.time} · ${booking.requestId}`,
-    _template: 'table',
-    _url: 'https://studiob.bar/#reservieren',
-    _honey: booking.website,
-  };
+  const endpoint = globalThis.window?.STUDIO_B_CONFIG?.reservationEndpoint;
+  if (typeof endpoint !== 'string' || endpoint !== endpoint.trim() || !PUBLIC_ENDPOINT.test(endpoint)) {
+    return { draft: emailDraft(booking, language) };
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
-  let response;
-  let result;
   try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-      mode: 'cors',
-      credentials: 'omit',
-      cache: 'no-store',
-      redirect: 'error',
-      signal: controller.signal,
+    // Simple CORS POST. Apps Script redirects the JSON receipt to googleusercontent.com.
+    const response = await fetch(endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ ...booking, language }), mode: 'cors', credentials: 'omit',
+      redirect: 'follow', signal: controller.signal,
     });
-    result = await response.json();
-  } catch {
-    throw requestError('network_error', language, true);
+    const receipt = await response.json();
+    if (!response.ok || receipt?.success !== true || receipt.requestId !== booking.requestId) {
+      throw requestError('provider_error', language, response.status >= 500 || receipt?.code === 'delivery_unknown' || receipt?.success !== false);
+    }
+    return { success: true, requestId: booking.requestId, message: messages[language].accepted };
+  } catch (error) {
+    const failure = error.code === 'provider_error' ? error : requestError('network_error', language, true);
+    failure.draft = emailDraft(booking, language);
+    throw failure;
   } finally {
     clearTimeout(timeout);
   }
-  const message = typeof result?.message === 'string' ? result.message : '';
-  if (/\bactivat(?:e|ed|ion)\b/i.test(message)) throw requestError('activation_required', language);
-  if (!response.ok || ![true, 'true'].includes(result?.success) ||
-      !/^The form was submitted successfully\.?$/i.test(message.trim())) {
-    throw requestError('provider_error', language,
-      response.status >= 500 || (response.ok && ![false, 'false'].includes(result?.success)));
-  }
-  return { preview: false, success: true, requestId: booking.requestId, message: messages[language].accepted };
 }

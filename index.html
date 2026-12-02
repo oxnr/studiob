@@ -13,8 +13,8 @@
   <title>Studio B — Café, Kitchen & Bar · Berlin Kreuzberg</title>
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
   <link rel="stylesheet" href="./redesign.css?v=20261021-reply-1">
-  <script src="./site-config.js?v=20261021-reply-1"></script>
-  <script type="module" src="./app.js?v=20261021-reply-1"></script>
+  <script src="./site-config.js?v=20261202-request"></script>
+  <script type="module" src="./app.js?v=20261202-request"></script>
 </head>
 <body>
   <a href="#main" class="skip-link" data-i18n="skip">Zum Inhalt</a>
@@ -148,12 +148,16 @@
           <div class="honeypot" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
           <details class="reservation-privacy">
             <summary data-i18n="bookingPrivacyTitle">Datenschutz zur Reservierungsanfrage</summary>
-            <p data-i18n="bookingPrivacy">Deine Angaben werden über FormSubmit an das Studio-B-Postfach bei Gmail gesendet, damit wir deine Anfrage bearbeiten und beantworten können. FormSubmit speichert Anfragen für 30 Tage. Bitte trage keine sensiblen Angaben in das Nachrichtenfeld ein.</p>
-            <a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener" data-i18n="bookingProviderPrivacy">Datenschutzhinweise von FormSubmit</a>
+            <p data-i18n="bookingPrivacy">Studio B verarbeitet deine Angaben, um deine Tischanfrage per E-Mail zu beantworten. Bitte trage keine sensiblen Daten in das Nachrichtenfeld ein.</p>
           </details>
           <label class="consent"><input type="checkbox" name="privacy" required><span><span data-i18n="consent">Ich habe die Hinweise zum Datenschutz gelesen. Meine Angaben werden zur Bearbeitung der Anfrage verwendet.</span> <a class="privacy-link" href="./datenschutz.html#reservierung" target="_blank" rel="noopener" data-i18n="privacy">Datenschutz</a></span></label>
           <button class="button button-dark submit" type="submit" disabled><span data-i18n="submit">Tisch unverbindlich anfragen</span><span aria-hidden="true">↗</span></button>
           <div class="form-status" id="form-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          <div id="guest-draft" hidden>
+            <a class="button button-dark" id="guest-mail" data-i18n="openGuestMail">Mail-App öffnen</a>
+            <a class="button button-cream" id="guest-gmail" target="_blank" rel="noopener noreferrer" data-i18n="openGuestGmail">Gmail öffnen</a>
+            <details><summary data-i18n="copyGuestDraft">Empfänger und Nachricht zum Kopieren</summary><pre id="guest-copy" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+          </div>
         </form>
         <noscript><p>Bitte aktiviere JavaScript oder reserviere telefonisch unter <a href="tel:+493067392575">030 67392575</a>.</p></noscript>
       </div>

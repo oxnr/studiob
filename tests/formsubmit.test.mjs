@@ -3,18 +3,14 @@ import test from 'node:test';
 import { submitReservation } from '../formsubmit-service.js';
 import { decodeReplyFragment } from '../reservation-reply.js';
 
-const endpoint = 'https://formsubmit.co/ajax/test_form_id_not_a_real_id_12345678';
+const endpoint = 'https://script.google.com/macros/s/test_deployment_id_not_a_real_id/exec';
 const now = new Date('2026-10-20T10:00:00Z');
 const booking = {
   name: 'Example Guest', email: 'guest@example.invalid', phone: '+49 30 1234567',
   guests: '2', date: '2026-10-21', time: '18:30', note: 'Window seat',
   website: '', language: 'de', requestId: '550e8400-e29b-41d4-a716-446655440000',
 };
-const success = { success: 'true', message: 'The form was submitted successfully.' };
-const activation = {
-  success: 'false',
-  message: "This form needs Activation. We've sent you an email containing an 'Activate Form' link. Just click it and your form will be actived!",
-};
+const success = { success: true, requestId: booking.requestId };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
 function browser(t, responses = [], origin = 'https://studiob.bar', configured = endpoint) {
@@ -48,87 +44,51 @@ test('previews send nothing; missing live configuration fails instead of claimin
   assert.deepEqual(await submitReservation(booking, { now }), { preview: true });
   globalThis.location.origin = 'https://studiob.bar';
   globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = '';
-  await assert.rejects(submitReservation(booking, { now }), { code: 'configuration_missing' });
-  assert.equal(calls.length, 0);
-});
-
-test('only HTTPS FormSubmit endpoints with public opaque form IDs are allowed', async t => {
-  const calls = browser(t);
-  for (const value of [
-    'https://formsubmit.co/ajax/other@example.invalid', `${endpoint}?cc=other@example.invalid`,
-    `http://${endpoint.slice(8)}`, `${endpoint}/`, 'https://attacker.invalid/reservations',
-    '', undefined, null, 123, 'https://formsubmit.co/ajax/too-short',
-    `https://formsubmit.co/ajax/${'x'.repeat(129)}`, `${endpoint}\n`,
-    `${endpoint}#fragment`, endpoint.replace('/ajax/', '/ajax/user%40example.invalid/'),
-    endpoint.replace('formsubmit.co/', 'formsubmit.co.attacker.invalid/'),
-  ]) {
-    globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = value;
-    await assert.rejects(submitReservation(booking, { now }), { code: 'configuration_missing' });
-  }
-  assert.equal(calls.length, 0);
-});
-
-test('payload contains booking details and reply-to email but no recipient overrides or tracker fields', async t => {
-  const calls = browser(t, [json(success)]);
-  const result = await submitReservation({
-    ...booking, _cc: 'attacker@example.invalid', _next: 'https://attacker.invalid',
-    _captcha: 'false', to: 'attacker@example.invalid', turnstileToken: 'not-transmitted',
-    reservationEndpoint: 'https://formsubmit.co/ajax/ignored_fake_form_id_12345678',
-    'Anfrage beantworten': 'https://attacker.invalid/',
-  }, { now });
-  assert.equal(result.success, true);
-  assert.equal(result.requestId, booking.requestId);
-  assert.match(result.message, /erst nach persönlicher Bestätigung/);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, endpoint);
-  assert.equal(calls[0].options.redirect, 'error');
-  assert.equal(calls[0].options.credentials, 'omit');
-  const payload = JSON.parse(calls[0].options.body);
-  assert.equal(payload.email, booking.email);
-  assert.equal(payload.Datum, '21.10.2026');
-  assert.equal(payload.Uhrzeit, '18:30 (Europe/Berlin)');
-  assert.equal(payload.Personen, 2);
-  assert.equal(payload['Anfrage-ID'], booking.requestId);
-  const replyLink = new URL(payload['Anfrage beantworten']);
-  assert.equal(replyLink.origin, 'https://studiob.bar');
-  assert.equal(replyLink.pathname, '/reply.html');
-  assert.equal(replyLink.search, '');
-  const reply = decodeReplyFragment(replyLink.hash);
+  const result = await submitReservation(booking, { now });
+  assert.equal(result.success, undefined);
+  const draft = result.draft;
+  const mailto = new URL(draft.mailto);
+  assert.equal(mailto.pathname, 'studio.b.bln@gmail.com');
+  assert.equal(mailto.searchParams.get('body'), draft.body);
+  const gmail = new URL(draft.gmail);
+  assert.equal(gmail.searchParams.get('to'), mailto.pathname);
+  assert.equal(gmail.searchParams.get('body'), draft.body);
+  assert.match(draft.body, /Window seat/);
+  const reply = decodeReplyFragment(new URL(draft.body.split('\r\n').at(-1)).hash);
   assert.equal(reply.email, booking.email);
   assert.equal(reply.requestId, booking.requestId);
-  assert.equal(reply.guests, 2);
-  assert.equal(reply.phone, undefined);
-  assert.equal(reply.note, undefined);
-  assert.equal(payload._honey, '');
-  assert.equal(payload._template, 'table');
-  assert.equal(payload._url, 'https://studiob.bar/#reservieren');
-  assert.match(payload._subject, /2026-10-21 18:30/);
-  for (const key of ['_cc', '_next', '_captcha', 'to', 'turnstileToken', 'reservationEndpoint']) {
-    assert.equal(payload[key], undefined);
-  }
+  assert.equal(calls.length, 0);
 });
 
-test('activation never looks like a sent reservation, even with a truthy success field', async t => {
-  const calls = browser(t, [json(activation), json({ ...activation, success: 'true' })]);
-  for (const language of ['de', 'tr']) {
-    await assert.rejects(submitReservation({ ...booking, language }, { now }), error => {
-      assert.equal(error.code, 'activation_required');
-      assert.equal(error.deliveryUnknown, false);
-      assert.match(error.message, language === 'de' ? /telefonisch/ : /arayın/);
-      return true;
-    });
+test('unexpected endpoint generates a draft only', async t => {
+  const calls = browser(t);
+  for (const value of ['https://formsubmit.co/ajax/old', endpoint + '?target=other', endpoint.replace('script.google.com','example.invalid'), endpoint + '\n']) {
+    globalThis.window.STUDIO_B_CONFIG.reservationEndpoint = value;
+    assert.ok((await submitReservation(booking, { now })).draft);
   }
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 0);
 });
 
-test('valid addresses unsupported by the draft helper still deliver with a direct reply fallback', async t => {
+test('native request sends validated fields and accepts only its receipt', async t => {
   const calls = browser(t, [json(success)]);
-  const result = await submitReservation({ ...booking, email: 'guest%tag@example.invalid' }, { now });
+  const result = await submitReservation({ ...booking, to: 'other@example.invalid', replyLink: 'https://example.invalid' }, { now });
   assert.equal(result.success, true);
-  const payload = JSON.parse(calls[0].options.body);
-  assert.equal(payload.email, 'guest%tag@example.invalid');
-  assert.match(payload['Anfrage beantworten'], /^Bitte direkt auf diese E-Mail antworten/);
-  assert.doesNotMatch(payload['Anfrage beantworten'], /https:/);
+  assert.equal(result.requestId, booking.requestId);
+  assert.equal(calls.length, 1);
+  const { url, options } = calls[0];
+  assert.equal(url, endpoint);
+  assert.equal(options.credentials, 'omit');
+  assert.equal(options.redirect, 'follow');
+  assert.match(options.headers['Content-Type'], /^text\/plain/);
+  assert.deepEqual(JSON.parse(options.body), { ...booking, guests: 2 });
+});
+
+test('addresses unsupported by the reply helper remain usable for correspondence', async t => {
+  const calls = browser(t, [], 'https://studiob.bar', '');
+  const {draft} = await submitReservation({ ...booking, email: 'guest%tag@example.invalid' }, { now });
+  assert.match(draft.body, /guest%tag@example.invalid/);
+  assert.doesNotMatch(draft.body, /reply.html/);
+  assert.equal(calls.length, 0);
 });
 
 test('invalid inputs and honeypot are rejected before network activity', async t => {
@@ -168,11 +128,12 @@ test('Berlin dates account for midnight, daylight saving and 180-day bounds', as
 
 test('provider errors, malformed responses and unknown success shapes fail without retries', async t => {
   const failures = [
-    [json({ success: 'false', message: 'Rejected' }), false],
+    [json({ success: false, message: 'Rejected' }), false],
     [json({ success: false }, 429), false],
     [json({ success: false }, 500), true],
+    [json({ success: false, code: 'delivery_unknown' }), true],
     [json({ success: 'true' }), true],
-    [json({ success: true, message: 'Please confirm your email' }), true],
+    [json({ success: true, requestId: 'other-id' }), true],
     [json({}), true],
     [new Response('<html>Error</html>'), true],
     [new TypeError('Network failure'), true],
@@ -181,6 +142,7 @@ test('provider errors, malformed responses and unknown success shapes fail witho
   for (const [, deliveryUnknown] of failures) {
     await assert.rejects(submitReservation({ ...booking, language: 'en' }, { now }), error => {
       assert.equal(error.deliveryUnknown, deliveryUnknown);
+      assert.equal(error.draft.to, 'studio.b.bln@gmail.com');
       assert.match(error.message, /Please call Studio B/);
       return true;
     });

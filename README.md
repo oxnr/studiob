@@ -6,7 +6,7 @@ Stand: 21. Oktober 2026. Eigener Branch `codex/studio-b-reservations`.
 ## Status
 
 Produktive Version für GitHub Pages (`main`, Repository-Root, Domain `studiob.bar`).
-Das Reservierungsformular ist direkt in die Website eingebaut. Der AJAX-Versand über FormSubmit an das Studio-B-Gmail-Postfach ist aktiviert; Gäste bleiben auf studiob.bar. Keine Weiterleitung zum alten Buchungssystem. Die öffentliche Formular-Kennung ist in `site-config.js` hinterlegt, `reservationEnabled` ist `true`. Aktivierung, positive API-Antwort und Eingang einer markierten Testmail einschließlich Antwortadresse wurden am 21.10.2026 geprüft. Der Versandendpunkt verwendet eine öffentliche Formular-Kennung; die vom Nutzer zur Veröffentlichung freigegebene Kontaktadresse steht im Impressum.
+Das Formular erstellt einen adressierten E-Mail-Entwurf oder sendet über den konfigurierten Apps-Script-Dienst. Die produktive Betriebsart ergibt sich aus site-config.js.
 
 - Eigene Studio-B-Fotos, das originale Vektorlogo aus der gelieferten `STUDIO B.pdf` und warme dunkle Farbwelt. Die am 20.10.2026 gelieferten Fotos ergänzen Hero, Açaí-Bereich und eine aufklappbare Galerie.
 - Ergänzt: Tag-/Abendbereiche, Kontakt, Telefon, Formular und mobile Reservierungsnavigation.
@@ -35,18 +35,9 @@ Das erzeugt `dist/` mit ausschließlich auszuliefernden Dateien. Der private Sit
 
 ## E-Mail-Ablauf
 
-Gast sendet eine **unverbindliche Anfrage** mit Datum, Uhrzeit, Personen, Name, E-Mail und Telefonnummer; Nachricht optional. FormSubmit sendet an das fest konfigurierte Studio-B-Gmail-Postfach. Der Besitzer antwortet direkt an den Gast über Reply-To. Es gibt keine automatische verbindliche Buchung, keine behauptete Tischverfügbarkeit und kein Gästeportal.
+Bei leerem `reservationEndpoint` können Gäste die ausgefüllte Anfrage in ihrer Mail-App oder Gmail öffnen und senden. Der einzige Empfänger ist studio.b.bln@gmail.com. Ohne Mailprogramm lassen sich die Angaben kopieren oder das Team telefonisch erreichen. Ein Entwurf reserviert keinen Tisch.
 
-Der einfache Dienst benötigt keinen eigenen Server und keine privaten API-Schlüssel. Erst nach Bestätigung der Aktivierungs-Mail wird zugestellt. FormSubmit speichert Anfragen für 30 Tage; dies steht direkt beim Formular inklusive Anbieter-Datenschutzlink. Ein Honeypot sowie der Spamfilter des Anbieters sind aktiv; CAPTCHA wird nicht ausdrücklich deaktiviert. Keine automatische Antwortmail an Gäste. Der UUID dient als Anfragekennung, nicht als garantierte Deduplizierung beim Dienst. Bei unklarer Netzwerkantwort erfolgt keine automatische Wiederholung.
-
-Einrichtung und Wiederinbetriebnahme:
-
-1. Im Studio-B-Gmail-Postfach die neueste FormSubmit-Mail öffnen und „Activate Form“ bestätigen. Am 21.10.2026 erledigt. Nach erneuter Aktivierungsanforderung ist der ältere Bestätigungslink möglicherweise ungültig; die öffentliche Formular-Kennung bleibt davon getrennt. Einrichtungstexte und Tests sind ausdrücklich keine Reservierungen.
-2. Die anonyme Formular-Kennung aus der Anbieter-Mail in `reservationEndpoint` einsetzen: `https://formsubmit.co/ajax/ANONYME_FORMULAR_KENNUNG`. Keine private API-Kennung zum Lesen des Nachrichtenarchivs veröffentlichen. Die verwendete Kennung muss ausdrücklich für das öffentliche Formular bestimmt sein.
-3. Mit einem als Test markierten Versand die positive API-Antwort und den Postfacheingang prüfen. Aktivierungsantworten werden niemals als erfolgreiche Reservierungsanfrage angezeigt.
-4. `reservationEnabled` in `site-config.js` auf `true` setzen, Tests/Build ausführen, veröffentlichen und Formular im Browser prüfen.
-
-Bei einem Versandproblem `reservationEnabled` auf `false` setzen und mit neuer Cache-Version veröffentlichen; dann zeigt die Website wieder die telefonische Alternative. Tests immer deutlich als „FUNKTIONSTEST – KEINE RESERVIERUNG“ kennzeichnen und anhand einer neuen Anfrage-ID im Postfach abgleichen. Eine erfolgreiche API-Antwort allein beweist keinen Postfacheingang. Der technische Test vom 21.10.2026 um 10:54 Uhr (Berlin) wurde im Posteingang bestätigt; Datum, Uhrzeit, Personen, Nachricht und Reply-To stimmten überein.
+Für den Direktversand die Datei `server/studiob-apps-script.gs` im Apps-Script-Projekt „Studio B Reservierungsanfragen“ des Betreiberkontos bereitstellen. Die Web-App führt den Code als Betreiber aus und benötigt für anonyme Gäste öffentlichen Zugriff. Sie versendet ausschließlich ans Betreiberpostfach. Beim Update eine neue Version für die bestehende Bereitstellung wählen. Die öffentliche HTTPS-Adresse mit der Endung /exec in site-config.js eintragen und die Cache-Versionen prüfen. Für einen Rückwechsel zum Entwurfsmodus den Endpoint leeren. Nach jeder Umstellung mit einer eindeutig gekennzeichneten Testanfrage und derselben Anfrage-ID den Eingang im Betreiberpostfach überprüfen.
 
 Außerhalb von `https://studiob.bar` läuft das Formular als klar gekennzeichnete Vorschau ohne Versand. Ohne JavaScript bleibt der Absende-Button deaktiviert und eine Telefonalternative sichtbar. Der zuvor vorbereitete Worker (`server/` und `reservation-service.js`) bleibt als ungenutzte Alternative erhalten; er ist nicht bereitgestellt und wird nicht von `app.js` geladen.
 
@@ -64,7 +55,7 @@ Die Bedienung muss nach Änderungen anhand einer eindeutig markierten Live-Testm
 
 `impressum.html` und `datenschutz.html` liegen auf der eigenen Domain; Startseite, Formular und Speisekarte verlinken sie direkt. Die Seiten sind derzeit deutsch. Der Nutzer hat am 21.10.2026 „Studio B“ ausdrücklich als Platzhalter für den noch nicht bestätigten rechtlichen Betreiber erlaubt. Die alte Website lieferte bei der erneuten Prüfung HTTP 503. Aus dem Google-Ads-Zahlungsprofil wird keine Betreiberidentität abgeleitet.
 
-Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den tatsächlichen Ablauf mit GitHub Pages, FormSubmit, Gmail und Antwortentwürfen. Die 30 Tage des FormSubmit-Archivs sind keine automatische Löschfrist für Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
+Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den tatsächlichen Ablauf mit GitHub Pages, die beiden Versandwege und Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
 
 ## Veröffentlichung und Rücknahme
 
