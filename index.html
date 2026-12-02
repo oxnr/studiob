@@ -12,9 +12,9 @@
   <meta property="og:type" content="website">
   <title>Studio B — Café, Kitchen & Bar · Berlin Kreuzberg</title>
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
-  <link rel="stylesheet" href="./redesign.css?v=20261021-reply-1">
+  <link rel="stylesheet" href="./redesign.css?v=20261202-receipt">
   <script src="./site-config.js?v=20261202-formward"></script>
-  <script type="module" src="./app.js?v=20261202-formward"></script>
+  <script type="module" src="./app.js?v=20261202-receipt"></script>
 </head>
 <body>
   <a href="#main" class="skip-link" data-i18n="skip">Zum Inhalt</a>
@@ -150,6 +150,16 @@
           <button class="button button-dark submit" type="submit" disabled><span data-i18n="submit">Anfrage senden</span><span aria-hidden="true">↗</span></button>
           <div class="form-status" id="form-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
         </form>
+        <section id="reservation-receipt" class="reservation-receipt" aria-labelledby="receipt-title" aria-describedby="receipt-message" tabindex="-1" hidden>
+          <span class="receipt-check" aria-hidden="true">✓</span>
+          <h3 id="receipt-title" data-i18n="sentShort">Anfrage gesendet</h3>
+          <p id="receipt-message" data-i18n="sent">Studio B meldet sich per E-Mail. Dein Tisch ist erst mit unserer Zusage reserviert.</p>
+          <dl class="receipt-details">
+            <div><dt data-i18n="dateLabel">Datum</dt><dd id="receipt-date"></dd></div>
+            <div><dt data-i18n="timeLabel">Uhrzeit</dt><dd id="receipt-time"></dd></div>
+            <div><dt data-i18n="guestsLabel">Personen</dt><dd id="receipt-guests"></dd></div>
+          </dl>
+        </section>
       </div>
     </section>
 

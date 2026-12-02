@@ -1,8 +1,9 @@
-import { translations } from './translations.js?v=20261202-release';
+import { translations } from './translations.js?v=20261202-receipt';
 import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261202-formward';
 
 const form = document.querySelector('#reservation-form');
 const status = document.querySelector('#form-status');
+const receipt = document.querySelector('#reservation-receipt');
 const submitButton = form.querySelector('[type="submit"]');
 const config = window.STUDIO_B_CONFIG || {};
 const preview = location.origin !== 'https://studiob.bar';
@@ -11,11 +12,20 @@ const languages = ['de', 'en', 'tr'];
 const requestedLanguage = new URL(location.href).searchParams.get('lang');
 let language = languages.includes(requestedLanguage) ? requestedLanguage : 'de';
 let submitting = false;
-let completed = false;
+let sentBooking = null;
 let lastPayload = '';
 let requestId = '';
 
 function t(key) { return translations[language][key] || translations.de[key] || key; }
+
+function renderReceiptDetails() {
+  const { date, time, guests } = sentBooking;
+  document.querySelector('#receipt-date').textContent = new Intl.DateTimeFormat(language, {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(date + 'T00:00:00Z'));
+  document.querySelector('#receipt-time').textContent = time;
+  document.querySelector('#receipt-guests').textContent = guests;
+}
 
 function setLanguage(lang) {
   language = lang;
@@ -42,7 +52,7 @@ function setLanguage(lang) {
     form.elements[name].setAttribute('aria-label', t(key));
   }
   if (submitting) submitButton.querySelector('[data-i18n]').textContent = t('sending');
-  else if (completed) submitButton.querySelector('[data-i18n]').textContent = t('sentShort');
+  if (sentBooking) renderReceiptDetails();
   const url = new URL(location.href);
   if (lang === 'de') url.searchParams.delete('lang');
   else url.searchParams.set('lang', lang);
@@ -109,14 +119,14 @@ document.querySelector('#reservation-unavailable').hidden = formEnabled;
 form.hidden = !formEnabled;
 
 form.addEventListener('input', () => {
-  if (!submitting && !completed) {
+  if (!submitting && !sentBooking) {
     status.hidden = true;
   }
 });
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!formEnabled || submitting || completed) return;
+  if (!formEnabled || submitting || sentBooking) return;
   updateSlots();
   if (!form.reportValidity()) return;
   const values = Object.fromEntries(new FormData(form));
@@ -139,6 +149,7 @@ form.addEventListener('submit', async event => {
   const fields = form.querySelectorAll('input, select, textarea');
   fields.forEach(input => { input.disabled = true; });
   submitButton.disabled = true;
+  submitButton.setAttribute('aria-busy', 'true');
   submitButton.querySelector('[data-i18n]').textContent = t('sending');
   status.hidden = true;
   try {
@@ -146,8 +157,12 @@ form.addEventListener('submit', async event => {
     if (result.preview) {
       showStatus(t('previewSuccess'));
     } else if (result.success === true) {
-      completed = true;
-      showStatus(result.message || t('sent'));
+      sentBooking = { date: values.date, time: values.time, guests: values.guests };
+      renderReceiptDetails();
+      form.hidden = true;
+      receipt.hidden = false;
+      receipt.focus({preventScroll:true});
+      receipt.scrollIntoView({block:'nearest',behavior:'instant'});
       // No analytics event is emitted without a separately approved measurement setup.
     } else {
       showStatus(t('networkError'),true);
@@ -156,9 +171,10 @@ form.addEventListener('submit', async event => {
     showStatus(error.message || t('networkError'),true);
   } finally {
     submitting = false;
-    fields.forEach(input => { input.disabled = completed; });
-    submitButton.disabled = completed;
-    submitButton.querySelector('[data-i18n]').textContent = completed ? t('sentShort') : t('submit');
+    submitButton.removeAttribute('aria-busy');
+    fields.forEach(input => { input.disabled = Boolean(sentBooking); });
+    submitButton.disabled = Boolean(sentBooking);
+    submitButton.querySelector('[data-i18n]').textContent = t('submit');
   }
 });
 
