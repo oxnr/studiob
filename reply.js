@@ -15,6 +15,13 @@ function updateMailLink() {
       authuser: 'studio.b.bln@gmail.com', view: 'cm', fs: '1', to: booking.email,
       su: draft.searchParams.get('subject'), body: draft.searchParams.get('body')
     });
+    const gmailApp = get('gmail-ios');
+    const onIOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    gmailApp.hidden = !onIOS;
+    gmailApp.href = 'googlegmail:///co?to=' + encodeURIComponent(booking.email) +
+      '&subject=' + encodeURIComponent(draft.searchParams.get('subject')) +
+      '&body=' + encodeURIComponent(draft.searchParams.get('body'));
     get('native-mail').href = draft.href;
     link.href = compose.href;
     link.setAttribute('aria-disabled', 'false');
@@ -22,6 +29,8 @@ function updateMailLink() {
     get('copy-reply').disabled = false;
     get('draft-error').hidden = true;
   } catch (error) {
+    get('gmail-ios').removeAttribute('href');
+    get('gmail-ios').hidden = true;
     get('native-mail').removeAttribute('href');
     link.removeAttribute('href');
     link.setAttribute('aria-disabled', 'true');
@@ -62,7 +71,9 @@ function loadBooking() {
   get('reply-error').hidden = true;
   ['draft-section', 'custom-slot', 'question-field', 'mail-status', 'draft-error'].forEach(id => { get(id).hidden = true; });
   ['reply-subject', 'reply-body', 'question'].forEach(id => { get(id).value = ''; });
-  get('native-mail').removeAttribute('href');
+  get('gmail-ios').removeAttribute('href');
+    get('gmail-ios').hidden = true;
+    get('native-mail').removeAttribute('href');
   get('open-mail').removeAttribute('href');
   get('open-mail').setAttribute('aria-disabled', 'true');
   get('open-mail').tabIndex = -1;

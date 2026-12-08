@@ -1,0 +1,37 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio B · Tischanfragen</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f1e9;color:#29241f;font:16px/1.5 system-ui,sans-serif}main{max-width:48rem;margin:auto;padding:32px 20px}header{font-weight:750;letter-spacing:.14em;border-bottom:1px solid #cfc5b7;padding-bottom:15px}h1{font:normal clamp(40px,7vw,68px)/1.05 Georgia,serif;margin:36px 0 12px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0}button{font:inherit;border:1px solid #c7bcae;background:transparent;color:inherit;padding:9px 16px;cursor:pointer}button[aria-pressed=true]{background:#332923;color:white}h2{font:normal 22px Georgia,serif;margin:28px 0 8px}article{display:flex;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid #d6ccbf}article strong{flex:1;overflow-wrap:anywhere}time{font-variant-numeric:tabular-nums}
+</style></head><body><main><header>STUDIO B</header><h1>Tischanfragen</h1><p id="note">Anfragen werden geladen …</p><nav aria-label="Besuchstag"><button data-view="past">Vergangen</button><button data-view="today" aria-pressed="true">Heute</button><button data-view="future">Kommend</button></nav><section id="rows" aria-live="polite"></section></main>
+<script>
+let data, view='today';
+const list=document.querySelector('#rows'),note=document.querySelector('#note');
+function render(){
+  list.replaceChildren();if(!data)return;
+  const rows=data.rows.filter(r=>view==='past'?r.date<data.today:view==='future'?r.date>data.today:r.date===data.today)
+    .sort((a,b)=>(a.date.localeCompare(b.date)*(view==='past'?-1:1))||a.time.localeCompare(b.time));
+  let day='';
+  for(const r of rows){
+    if(day!==r.date){day=r.date;const h=document.createElement('h2');h.textContent=new Intl.DateTimeFormat('de-DE',{dateStyle:'full',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));list.append(h);}
+    const el=document.createElement('article');
+    for(const [tag,text] of [['time',r.time],['strong',r.name||'Name in Originalmail'],['span',r.guests?r.guests+' Pers.':'']]){
+      const cell=document.createElement(tag);cell.textContent=text;el.append(cell);
+    }
+    list.append(el);
+    if(r.canReply){
+      const button=document.createElement('button');button.textContent='Zusage als Gmail-Entwurf speichern';
+      button.onclick=()=>{button.disabled=true;google.script.run.withSuccessHandler(text=>{button.textContent=text;}).withFailureHandler(()=>{button.textContent='Speichern fehlgeschlagen · erneut versuchen';button.disabled=false;}).saveConfirmation(r.id);};
+      list.append(button);
+    }
+  }
+  if(!rows.length)list.textContent='Keine Anfragen für diesen Zeitraum.';
+}
+document.querySelectorAll('button[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('button[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
+if(typeof google!=='undefined' && google.script){
+  google.script.run.withSuccessHandler(value=>{data=value;note.textContent='Nach Besuchstag · Berliner Zeit · einschließlich offener Anfragen';render()})
+    .withFailureHandler(()=>{note.textContent='Die Anfragen konnten nicht geladen werden. Bitte mit dem Studio-B-Konto anmelden und neu laden.'}).listRequests();
+}else{
+  const berlin=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
+  data={today:berlin,rows:[[-1,'18:00','Beispiel A',2],[0,'12:30','Beispiel B',4],[1,'19:00','Beispiel C',3]].map(([offset,time,name,guests])=>{const d=new Date(berlin+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return {date:d.toISOString().slice(0,10),time,name,guests}})};
+  note.textContent='Designvorschau · ausschließlich Beispieldaten';render();
+}
+</script></body></html>
