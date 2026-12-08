@@ -1,5 +1,3 @@
-import { createReplyDraft, createReplyLink } from './reservation-reply.js?v=20261202-formward';
-
 const FORMWARD = /^https:\/\/forms\.formward\.eu\/f\/[A-Za-z0-9_-]{1,128}$/;
 const APPS_SCRIPT = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,160}\/exec$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -83,27 +81,18 @@ function validate(values, language, now) {
 }
 
 function formwardData(booking, language) {
-  const { name, email, date, time, guests, requestId } = booking;
-  const reply = { v: 1, name, email, date, time, guests, requestId, language };
-  const draft = createReplyDraft(reply, 'accept');
-  const compose = new URL('https://mail.google.com/mail/u/');
-  compose.search = new URLSearchParams({
-    authuser: 'studio.b.bln@gmail.com', view: 'cm', fs: '1', to: email, su: draft.subject, body: draft.body,
-  });
-  const form = new URLSearchParams({
+  const { name, email, phone, guests, date, time, note, requestId } = booking;
+  const details = JSON.stringify({ requestId, name, email, phone, guests, date, time, language, note });
+  const bytes = new TextEncoder().encode(details);
+  const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return new URLSearchParams({
     _gotcha: booking.website,
     _subject: `Studio B · Reservierungsanfrage · ${date} ${time} · ${requestId}`, _replyto: email,
-    Name: name, 'E-Mail': email, Telefon: booking.phone, Termin: `${date} ${time} (Berlin)`,
-    Personen: String(guests), Sprache: language, Nachricht: booking.note, 'Anfrage-ID': requestId,
+    Name: name, 'E-Mail': email, Telefon: phone, Termin: `${date} ${time} (Berlin)`,
+    Personen: String(guests), Sprache: language, Nachricht: note, 'Anfrage-ID': requestId,
+    'Antwort an den Gast': 'In der Originalmail auf „Antworten“ tippen. Als Empfänger ist die E-Mail-Adresse des Gasts hinterlegt.',
+    Termindaten: 'SB1.' + encoded + '.END',
   });
-  if (!email.includes('%')) {
-    const link = createReplyLink(reply);
-    form.set('OK – Zusage am Handy', link.replace('reply.html#', 'reply.html?action=accept#'));
-    form.set('Andere Antwort', link);
-  }
-  form.set('Gmail im Browser', compose.href);
-  form.set('Terminübersicht für Studio B', 'https://studiob.bar/termine.html');
-  return form;
 }
 
 export function hasReservationEndpoint(endpoint) {

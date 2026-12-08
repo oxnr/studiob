@@ -151,12 +151,13 @@ test('timeout aborts once and reports uncertain delivery without automatic retry
 
 const formward = 'https://forms.formward.eu/f/exampleForm42';
 
-test('Formward sends one fixed-field request and a localized owner approval link', async t => {
+test('Formward routes native replies to the guest with complete visit details and no compose links', async t => {
   const calls = browser(t, ['de', 'en', 'tr'].map(id => json({ ok: true, id, files: 0 })), 'https://studiob.bar', formward);
-  for (const [language, phrase] of [['de', 'bestätigen'], ['en', 'is confirmed'], ['tr', 'onaylıyoruz']]) {
+  for (const language of ['de', 'en', 'tr']) {
     const email = language === 'tr' ? 'guest%tag@example.invalid' : 'guest+test@example.invalid';
+    const note = 'Çağla – Fensterplatz ☕\nSB1.fake.END';
     const result = await submitReservation({
-      ...booking, language, email, to: 'wrong@example.invalid', _replyto: 'fake@example.invalid',
+      ...booking, language, email, note, to: 'wrong@example.invalid', _replyto: 'fake@example.invalid',
       _cc: 'private@example.invalid', _webhook: 'https://example.invalid/', 'Andere Antwort': 'https://example.invalid/',
     }, { now });
     assert.equal(result.success, true);
@@ -173,22 +174,49 @@ test('Formward sends one fixed-field request and a localized owner approval link
     assert.equal(data.get('_replyto'), email);
     assert.ok(data.get('_subject').includes(booking.requestId));
     assert.equal(data.get('Anfrage-ID'), booking.requestId);
-    assert.equal(data.get('Nachricht'), booking.note);
-    const link = new URL(data.get('Gmail im Browser'));
-    assert.equal(link.origin, 'https://mail.google.com');
-    assert.equal(link.searchParams.get('authuser'), 'studio.b.bln@gmail.com');
-    assert.equal(link.searchParams.get('to'), email);
-    assert.equal(link.searchParams.get('view'), 'cm');
-    assert.ok(link.searchParams.get('body').includes(phrase));
-    assert.ok(!link.searchParams.get('body').includes(booking.note));
-    assert.deepEqual([...link.searchParams.keys()].sort(), ['authuser', 'body', 'fs', 'su', 'to', 'view']);
-    for (const key of ['to', '_cc', '_webhook', '_next']) assert.equal(data.has(key), false);
-    if (!email.includes('%')) assert.equal(data.get('OK – Zusage am Handy'), data.get('Andere Antwort').replace('reply.html#', 'reply.html?action=accept#'));
-    assert.equal(data.get('Terminübersicht für Studio B'), 'https://studiob.bar/termine.html');
-    if (email.includes('%')) assert.equal(data.has('Andere Antwort'), false);
-    else assert.match(data.get('Andere Antwort'), /^https:\/\/studiob\.bar\/reply\.html#v1=/);
+    assert.equal(data.get('Nachricht'), note);
+    assert.equal([...data.keys()].at(-1), 'Termindaten');
+    assert.match(data.get('Termindaten'), /^SB1\.[A-Za-z0-9_-]+\.END$/);
+    const encoded = data.get('Termindaten').split('.')[1];
+    assert.deepEqual(JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')), {
+      requestId: booking.requestId, name: booking.name, email, phone: booking.phone,
+      guests: 2, date: booking.date, time: booking.time, language, note,
+    });
+    assert.equal(data.get('Name'), booking.name);
+    assert.equal(data.get('E-Mail'), email);
+    assert.equal(data.get('Telefon'), booking.phone);
+    assert.equal(data.get('Termin'), booking.date + ' ' + booking.time + ' (Berlin)');
+    assert.equal(data.get('Personen'), booking.guests);
+    assert.equal(data.get('Sprache'), language);
+    assert.match(data.get('Antwort an den Gast'), /Originalmail.*„Antworten“/);
+    assert.deepEqual([...data.keys()].sort(), [
+      '_gotcha', '_subject', '_replyto', 'Termindaten', 'Name', 'E-Mail', 'Telefon', 'Termin',
+      'Personen', 'Sprache', 'Nachricht', 'Anfrage-ID', 'Antwort an den Gast',
+    ].sort());
   }
   assert.equal(calls.length, 3);
+});
+
+test('calendar metadata preserves decomposed guest text and fits the parser at maximum form lengths', async t => {
+  const calls = browser(t, [json({ ok: true, id: 'maximum' })], 'https://studiob.bar', formward);
+  const name = 'Gu\u0308n' + '庭'.repeat(96);
+  const note = 'I\u0307yi 🫖\n' + '庭'.repeat(992);
+  const email = 'a'.repeat(64) + '@' + ['b'.repeat(63), 'c'.repeat(63), 'd'.repeat(61)].join('.');
+  assert.equal(name.length, 100);
+  assert.equal(note.length, 1000);
+  assert.equal(email.length, 254);
+  assert.notEqual(name.normalize('NFC'), name);
+
+  await submitReservation({ ...booking, name, note, email }, { now });
+  const data = calls[0].options.body;
+  const frame = data.get('Termindaten');
+  assert.ok(frame.length < 14000, 'Termindaten fits the owner parser');
+  const body = JSON.parse(Buffer.from(frame.slice(4, -4), 'base64url').toString('utf8'));
+  for (const [value, field] of [['name', 'Name'], ['email', '_replyto'], ['note', 'Nachricht']]) {
+    assert.equal(body[value], data.get(field));
+  }
+  assert.equal(body.name, name);
+  assert.equal(body.note, note);
 });
 
 test('Formward rejects other destinations or non-positive receipts without sending again', async t => {

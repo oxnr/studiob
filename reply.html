@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
   <link rel="stylesheet" href="./redesign.css?v=20261021-reply-1">
   <link rel="stylesheet" href="./reply.css?v=20261021-reply-1">
-  <script type="module" src="./reply.js?v=20261208-iphone"></script>
+  <script type="module" src="./reply.js?v=20261208-native"></script>
 </head>
 <body class="reply-page">
   <a href="#reply-main" class="skip-link">Zum Inhalt</a>
@@ -19,7 +19,7 @@
   <main id="reply-main" class="reply-main">
     <p class="eyebrow">RESERVIERUNGSANFRAGEN</p>
     <h1>Anfrage <em>beantworten.</em></h1>
-    <p class="reply-lead">Prüfe die Anfrage und wähle eine Antwort.</p>
+    <p class="reply-lead">Wähle einen Antworttext, kopiere ihn und antworte dem Gast in der ursprünglichen Gmail-Nachricht.</p>
     <div id="reply-error" class="reply-error" role="alert" hidden></div>
     <noscript><p class="reply-error">Bitte aktiviere JavaScript oder antworte direkt auf die Reservierungs-E-Mail.</p></noscript>
     <div id="reply-workspace" hidden>
@@ -45,14 +45,9 @@
       <section id="draft-section" class="reply-draft" aria-labelledby="draft-title" hidden>
         <h2 id="draft-title">Antwort prüfen</h2>
         <p id="draft-notice" class="reply-help" role="status"></p>
-        <label>Betreff<input id="reply-subject" type="text" maxlength="200"></label>
         <label>Nachricht<textarea id="reply-body" rows="14" maxlength="3500" spellcheck="true"></textarea></label>
-        <p id="draft-error" class="reply-error" role="alert" hidden></p>
-        <a id="gmail-ios" class="button button-dark" hidden>In der Gmail-App schreiben ↗</a>
-        <a id="native-mail" class="button button-dark">Andere Mail-App öffnen ↗</a>
-        <a id="open-mail" target="_blank" rel="noopener noreferrer" class="button button-dark" aria-disabled="true" tabindex="-1"><span>Entwurf in Gmail öffnen</span><span aria-hidden="true">↗</span></a>
-        <button id="copy-reply" class="reply-copy" type="button" disabled>Antworttext kopieren</button>
-        <p class="reply-help reply-send-note">Öffnet Gmail den Entwurf auf dem iPhone nicht, öffne diese Seite über das Browsermenü in Safari und tippe erneut auf „In der Gmail-App schreiben“. Alternativ kannst du den Antworttext kopieren und in der Originalmail auf Antworten tippen. Vor dem Versand bitte das Studio-B-Absenderkonto prüfen und auf <strong>Senden</strong> tippen. Diese Seite versendet nichts und speichert keinen Bearbeitungsstatus. Bereits beantwortete Anfragen erkennst du im Postfach.</p>
+        <button id="copy-reply" class="button button-dark" type="button" disabled>Antworttext kopieren</button>
+        <p class="reply-help reply-send-note">Wechsle zurück zu Gmail. Öffne im Studio-B-Konto die ursprüngliche Anfrage und tippe auf <strong>Antworten</strong>. Prüfe die Gastadresse im Feld „An“, füge den Text ein und tippe auf <strong>Senden</strong>.</p>
         <p id="mail-status" class="reply-help" role="status" hidden></p>
       </section>
       <details class="reply-privacy"><summary>Privater Antwortlink</summary><p>Dieser Link enthält Name, E-Mail-Adresse und Termindaten. Bitte nicht weiterleiten. Die Daten werden hier nur im Browser verarbeitet, nicht an einen zusätzlichen Dienst gesendet und nicht lokal gespeichert. Beim Öffnen wird der Link aus der aktuellen Adresszeile entfernt. Zum erneuten Öffnen nutze die Originalmail.</p></details>

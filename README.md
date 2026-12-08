@@ -1,12 +1,11 @@
 # Studio B
 
 Redesign der bestehenden Website **studiob.bar** auf Basis von `oxnr/studiob`.
-Stand: 21. Oktober 2026. Eigener Branch `codex/studio-b-reservations`.
 
 ## Status
 
 Produktive Version für GitHub Pages (`main`, Repository-Root, Domain `studiob.bar`).
-Der Direktversand nutzt Formward Free. Am 2. Dezember 2026 wurde eine gekennzeichnete Testanfrage im Studio-B-Posteingang nachgewiesen. Der OK-Link der eingegangenen Nachricht öffnete den bearbeitbaren Zusageentwurf im Betreiberkonto.
+Der Direktversand nutzt Formward Free. Am 2. Dezember 2026 wurde eine gekennzeichnete Testanfrage im Studio-B-Posteingang nachgewiesen. Die neue Betreiberfunktion für Gmail und Kalender benötigt eine einmalige Freigabe und Aktivierung im Studio-B-Konto.
 
 - Eigene Studio-B-Fotos, das originale Vektorlogo aus der gelieferten `STUDIO B.pdf` und warme dunkle Farbwelt. Die am 20.10.2026 gelieferten Fotos ergänzen Hero, Açaí-Bereich und eine aufklappbare Galerie.
 - Ergänzt: Tag-/Abendbereiche, Kontakt, Telefon, Formular und mobile Reservierungsnavigation.
@@ -37,7 +36,7 @@ Das erzeugt `dist/` mit ausschließlich auszuliefernden Dateien. Der private Sit
 
 Für Formward Free im Betreiberkonto ein Formular anlegen und als einzigen Empfänger für sofortige Benachrichtigungen studio.b.bln@gmail.com verifizieren. Als erlaubten Ursprung `https://studiob.bar` setzen. Das Formular schickt keine Kopie an Gäste. Für einen Test können ausschließlich synthetische Anfragedaten manuell an die vereinbarte Testadresse weitergeleitet werden. Für reguläre Anfragen keine dauerhafte Testadresse im Anbieter hinterlegen.
 
-Die öffentliche URL `https://forms.formward.eu/f/<formId>` in `site-config.js` erst nach einem gekennzeichneten Test bis zum Betreiberpostfach eintragen. Im Postfach Empfänger, Gastdaten, Reply-To und OK-Link zum Gmail-Entwurf prüfen. Ohne Versandanschluss zeigt die Website die E-Mail-Adresse und Telefonnummer des Betriebs. Der Browser akzeptiert die Anbieterquittung nur bei HTTP 200, `ok: true` und einer gespeicherten Submission-ID. Die Quittung bestätigt die Aufnahme durch den Anbieter. Für einen Zustellnachweis den Posteingang prüfen. [Formward-Dokumentation](https://formward.eu/docs/ingest)
+Die öffentliche URL `https://forms.formward.eu/f/<formId>` in `site-config.js` erst nach einem gekennzeichneten Test bis zum Betreiberpostfach eintragen. Im Postfach Empfänger, Gastdaten und die Gastadresse im Feld „An“ einer direkten Antwort prüfen. Ohne Versandanschluss zeigt die Website die E-Mail-Adresse und Telefonnummer des Betriebs. Der Browser akzeptiert die Anbieterquittung nur bei HTTP 200, `ok: true` und einer gespeicherten Submission-ID. Die Quittung bestätigt die Aufnahme durch den Anbieter. Für einen Zustellnachweis den Posteingang prüfen. [Formward-Dokumentation](https://formward.eu/docs/ingest)
 
 Der kostenlose Tarif umfasst 50 Einreichungen pro Monat und eine reguläre Speicherdauer von 30 Tagen. Oberhalb des Kontingents kann der Dienst weitere Anfragen zunächst im Ordner „Over limit“ aufnehmen und trotzdem Erfolg melden. Diese Anfragen bleiben unverarbeitet, auch der Versand der Benachrichtigung kann ausbleiben. Bei vollem Ordner meldet der Dienst HTTP 402. Auslastung und Ordner im Betreiberkonto prüfen, bevor das Kontingent erschöpft ist. [Tarifumfang](https://formward.eu/plans) · [Verhalten bei Überschreitung](https://formward.eu/docs/ingest)
 
@@ -47,19 +46,24 @@ Außerhalb von `https://studiob.bar` läuft das Formular als klar gekennzeichnet
 
 Die Gestaltung verwendet ausschließlich vorhandene und vom Nutzer gelieferte Studio-B-Aufnahmen. Die eigenen Informationsseiten sind verlinkt; das Formular verlinkt direkt auf die Datenschutzhinweise zur Reservierung.
 
-## Antworten auf Reservierungsanfragen
+## Reservierungen im Studio-B-Konto bearbeiten
 
-„OK“ in der Anfrage-E-Mail öffnet den Gmail-Entwurf für die Zusage direkt. Für weitere Antworten gibt es einen Link auf `reply.html`. Das Team kann eine Zusage, Absage, einen Vorschlag 30 Minuten früher/später, einen anderen Termin oder eine eigene Rückfrage vorbereiten. Die festen Texte folgen der Sprache des Gastes (DE/EN/TR); eigene Rückfragen werden nicht automatisch übersetzt. Betreff und Nachricht bleiben bearbeitbar. „Entwurf in Gmail öffnen“ öffnet Gmail mit Gastadresse, Betreff und Antworttext. Das Team sendet dort selbst über das Studio-B-Konto. Vor dem Senden das Studio-B-Absenderkonto, den Empfänger und die Verfügbarkeit prüfen. Alternativ kann der Text in die Antwort auf die Originalmail kopiert werden. Ein neuer Mailentwurf wird nicht zwingend dem ursprünglichen Mailthread zugeordnet.
+Neue Websiteanfragen enthalten die Gastadresse als Reply-To und den Wunschtermin in Berliner Zeit. In der Gmail-App auf dem iPhone die Originalnachricht öffnen und auf „Antworten“ tippen. Vor dem Senden die Gastadresse im Feld „An“ prüfen. Das funktioniert auch bei inaktiver Kalenderautomatik. In älteren Benachrichtigungen ebenfalls direkt in Gmail antworten. Falls ein älterer Link die Antwortseite öffnet, dort den Text kopieren und in die Antwort auf die Originalnachricht einfügen.
 
-`reservation-reply.js` kodiert ausschließlich Name, Gast-E-Mail, Datum, Uhrzeit, Personen, Sprache und Anfrage-ID im URL-Fragment. Telefonnummer und freie Gastnachricht bleiben aus dem Link heraus. Der Link ist nicht verschlüsselt und kein Authentizitätsnachweis: Originalmail und Angaben abgleichen, Link nicht weitergeben. Die Seite liest das Fragment, entfernt es aus der Adresszeile und behält die Daten nur im Arbeitsspeicher. Nach Neuladen den ursprünglichen E-Mail-Link erneut öffnen. Keine zusätzliche Datenbank, Anmeldung, Versand-API oder Speicherung eines Bearbeitungsstatus. Alte E-Mails erhalten nachträglich keinen Link; dort direkt antworten. Seltene Gastadressen mit Prozentzeichen bekommen ebenfalls die normale Antwortmöglichkeit, damit die konservative `mailto:`-Validierung keine Reservierungsanfrage verhindert.
+Nach Aktivierung der Betreiberautomatik gilt für neu eingehende Websiteanfragen:
 
-Die Bedienung muss nach Änderungen anhand einer eindeutig markierten Live-Testmail geprüft werden: vollständiger Link im tatsächlichen Postfach, alle Aktionen, editierter Text und Empfänger im Mailentwurf. Auf dem tatsächlichen Besitzer-Handy ist die Wahl der Mail-App und des Absenderkontos gesondert zu prüfen. Automatisch versendet die Antwortseite nichts; Zeitvorschläge und Rückfragen bestätigen noch keinen Tisch.
+1. Die Anfrage im Studio-B-Postfach öffnen. Im selben Gespräch erscheint beim nächsten Prüflauf (etwa alle fünf Minuten) ein bearbeitbarer Zusageentwurf in der Sprache des Gastes. In Gmail auf den Entwurf tippen, Verfügbarkeit und Empfänger prüfen.
+2. Für den angefragten Termin die vorbereitete Zusage unverändert senden. Alternativ direkt auf die Originalnachricht an den Gast mit dem alleinstehenden Wort `BESTÄTIGT` oder `OK` antworten. Der Gast bekommt diesen Wortlaut so zugeschickt. Für eine Absage, einen Alternativtermin oder eine Rückfrage den Entwurf durch die eigene Nachricht ersetzen. Solche Nachrichten legen keinen Termin an. Einen später individuell vereinbarten Ersatztermin mit dessen tatsächlicher Uhrzeit von Hand in den Kalender eintragen.
+3. Nach einer erkannten, versandten Zusage erscheint die Reservierung beim nächsten Prüflauf im privaten Google-Kalender „Studio B · Reservierungen“. Die Dauer von 90 Minuten dient der internen Planung. Die Gastadresse steht im Termineintrag und erhält keine Kalendereinladung. Gastdaten gehören weder in eine öffentliche Kalenderfreigabe noch in einen Link.
+4. In der Google-Kalender-App das Studio-B-Konto auswählen und „Studio B · Reservierungen“ einblenden. Die Tages- oder Terminansicht zeigt die bestätigten Besuche. Offene Anfragen bleiben in Gmail. Am Computer führt `/termine.html` zu Google Kalender.
+
+Vor Freigabe für den Betrieb mit einer ausdrücklich als Test markierten Anfrage an die vereinbarte Testadresse prüfen: Empfang bei Studio B, richtiger Gast im nativen Gmail-Entwurf, Eingang der versandten Zusage beim Gast und genau ein privater Termin zum vereinbarten Zeitpunkt. Auch prüfen, dass ein unversandter Entwurf und eine Rückfrage keinen Kalendereintrag auslösen. Ein Formularbeleg allein bestätigt die Aufnahme durch Formward.
 
 ## Impressum und Datenschutz
 
 `impressum.html` und `datenschutz.html` liegen auf der eigenen Domain; Startseite, Formular und Speisekarte verlinken sie direkt. Die Seiten sind derzeit deutsch. Der Nutzer hat am 21.10.2026 „Studio B“ ausdrücklich als Platzhalter für den noch nicht bestätigten rechtlichen Betreiber erlaubt. Die alte Website lieferte bei der erneuten Prüfung HTTP 503. Aus dem Google-Ads-Zahlungsprofil wird keine Betreiberidentität abgeleitet.
 
-Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den Ablauf bei aktiviertem Formward-Formular sowie die Bearbeitung über Gmail. Die Postfach-Löschfrist und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
+Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den Ablauf bei aktiviertem Formward-Formular sowie die Bearbeitung über Gmail und Google Kalender. Die Löschfristen im Betreiberpostfach und Kalender und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
 
 ## Veröffentlichung und Rücknahme
 
@@ -95,7 +99,3 @@ Nach einer Kartenänderung die Quelldaten aktualisieren und `npm run render:menu
 ## Logo
 
 `assets/brand/` enthält die unveränderten schwarzen Vektorpfade aus der am 20.10.2026 gelieferten `STUDIO B.pdf`, ohne den leeren Seitenrand. `logo-mark.svg` zeigt Studio B mit Kreis im Kopf beider Seiten; `logo-full.svg` ergänzt die beiden Begleitzeilen im Abschluss der Startseite und wird dort per CSS weiß dargestellt. `favicon.svg` verwendet die vollständigen, separat vorhandenen B- und Kreispfade. Keine eingebetteten Schriften, Rasterbilder oder externen Verweise. Herkunft, Zuschnitt und Prüfsummen: `docs/logo-assets-2026-10-20.json`. Die Original-PDF bleibt außerhalb des öffentlichen Repositorys erhalten.
-
-Neue Benachrichtigungen enthalten einen mobilen Zusagelink. Dieser öffnet eine vorausgefüllte Antwort und übergibt sie per Fingertipp über mailto an die Standard-Mail-App. Der Gmail-Webentwurf und die Kopierfunktion stehen ebenfalls zur Verfügung. Beim Versand das Studio-B-Absenderkonto auswählen.
-
-/termine.html verlinkt auf den privaten Formward-Eingang. /termine-demo.html zeigt ausschließlich synthetische Beispiele. Die separate Betreiber-App in server/owner liest die Anfragen aus dem Studio-B-Postfach und gruppiert sie anhand des Besuchstags in Berliner Zeit. Zusagen lassen sich als Gmail-Entwurf speichern. Projekteinstellung Europe/Berlin, Web-App nur für den Bereitsteller („Nur ich“), Ausführung als zugreifender Nutzer. Zusätzlich prüft jede Serverfunktion das Betreiberkonto. Erst nach Freigabe und Prüfung mit dem Betreiber die produktive Web-App verlinken.

@@ -1,44 +1,13 @@
-import { decodeReplyFragment, createReplyDraft, buildMailto, formatReplyDate } from './reservation-reply.js?v=20261202-formward';
+import { decodeReplyFragment, createReplyDraft, formatReplyDate } from './reservation-reply.js?v=20261202-formward';
 
 const get = id => document.getElementById(id);
 const languageNames = { de: 'Deutsch', en: 'Englisch', tr: 'Türkisch' };
 let booking;
 let action;
 
-function updateMailLink() {
-  const link = get('open-mail');
+function updateCopyButton() {
+  get('copy-reply').disabled = !get('reply-body').value.trim();
   get('mail-status').hidden = true;
-  try {
-    const draft = new URL(buildMailto(booking, { subject: get('reply-subject').value, body: get('reply-body').value }));
-    const compose = new URL('https://mail.google.com/mail/u/');
-    compose.search = new URLSearchParams({
-      authuser: 'studio.b.bln@gmail.com', view: 'cm', fs: '1', to: booking.email,
-      su: draft.searchParams.get('subject'), body: draft.searchParams.get('body')
-    });
-    const gmailApp = get('gmail-ios');
-    const onIOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-    gmailApp.hidden = !onIOS;
-    gmailApp.href = 'googlegmail:///co?to=' + encodeURIComponent(booking.email) +
-      '&subject=' + encodeURIComponent(draft.searchParams.get('subject')) +
-      '&body=' + encodeURIComponent(draft.searchParams.get('body'));
-    get('native-mail').href = draft.href;
-    link.href = compose.href;
-    link.setAttribute('aria-disabled', 'false');
-    link.tabIndex = 0;
-    get('copy-reply').disabled = false;
-    get('draft-error').hidden = true;
-  } catch (error) {
-    get('gmail-ios').removeAttribute('href');
-    get('gmail-ios').hidden = true;
-    get('native-mail').removeAttribute('href');
-    link.removeAttribute('href');
-    link.setAttribute('aria-disabled', 'true');
-    link.tabIndex = -1;
-    get('copy-reply').disabled = true;
-    get('draft-error').textContent = error.message;
-    get('draft-error').hidden = false;
-  }
 }
 
 function updateDraft() {
@@ -49,18 +18,15 @@ function updateDraft() {
       date: get('alternative-date').value, time: get('alternative-time').value,
       question: get('question').value,
     });
-    get('reply-subject').value = draft.subject;
     get('reply-body').value = draft.body;
     get('reply-body').lang = booking.language;
-    get('draft-notice').textContent = `Entwurf auf ${languageNames[booking.language]}. Du kannst Betreff und Nachricht vor dem Öffnen ändern.`;
-    updateMailLink();
+    get('draft-notice').textContent = `Entwurf auf ${languageNames[booking.language]}. Du kannst die Nachricht vor dem Kopieren ändern.`;
+    updateCopyButton();
   } catch (error) {
     // Clear the previous action, so incomplete questions cannot send an older acceptance.
-    get('reply-subject').value = '';
     get('reply-body').value = '';
     get('draft-notice').textContent = error.message;
-    updateMailLink();
-    get('draft-error').hidden = true;
+    updateCopyButton();
   }
 }
 
@@ -69,14 +35,8 @@ function loadBooking() {
   action = undefined;
   get('reply-workspace').hidden = true;
   get('reply-error').hidden = true;
-  ['draft-section', 'custom-slot', 'question-field', 'mail-status', 'draft-error'].forEach(id => { get(id).hidden = true; });
-  ['reply-subject', 'reply-body', 'question'].forEach(id => { get(id).value = ''; });
-  get('gmail-ios').removeAttribute('href');
-    get('gmail-ios').hidden = true;
-    get('native-mail').removeAttribute('href');
-  get('open-mail').removeAttribute('href');
-  get('open-mail').setAttribute('aria-disabled', 'true');
-  get('open-mail').tabIndex = -1;
+  ['draft-section', 'custom-slot', 'question-field', 'mail-status'].forEach(id => { get(id).hidden = true; });
+  ['reply-body', 'question'].forEach(id => { get(id).value = ''; });
   get('copy-reply').disabled = true;
   document.querySelectorAll('[data-action]').forEach(button => button.setAttribute('aria-pressed', 'false'));
   try {
@@ -122,12 +82,7 @@ document.querySelectorAll('[data-action]').forEach(button => button.addEventList
 }));
 
 ['alternative-date', 'alternative-time', 'question'].forEach(id => get(id).addEventListener('input', updateDraft));
-['reply-subject', 'reply-body'].forEach(id => get(id).addEventListener('input', updateMailLink));
-get('open-mail').addEventListener('click', event => {
-  if (event.currentTarget.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
-  get('mail-status').textContent = 'Bitte in Gmail Empfänger und Absender prüfen und auf „Senden“ klicken. Falls sich nichts öffnet, antworte direkt auf die Originalmail und kopiere den Entwurf.';
-  get('mail-status').hidden = false;
-});
+get('reply-body').addEventListener('input', updateCopyButton);
 get('copy-reply').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(get('reply-body').value);
