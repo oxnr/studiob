@@ -1,5 +1,5 @@
 import { translations } from './translations.js?v=20261202-receipt';
-import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261202-formward';
+import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261208-mobile';
 
 const form = document.querySelector('#reservation-form');
 const status = document.querySelector('#form-status');

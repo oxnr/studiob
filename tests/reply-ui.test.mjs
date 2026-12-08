@@ -36,6 +36,10 @@ test('reply controller clears old drafts for incomplete input and a second reque
   assert.equal(page.hash, '');
   assert.equal(get('guest-name').textContent, 'First Guest');
   click('accept');
+  const native = new URL(get('native-mail').href);
+  assert.equal(native.protocol, 'mailto:');
+  assert.equal(native.pathname, booking.email);
+  assert.equal(native.searchParams.get('body').replace(/\r\n/g, '\n'), get('reply-body').value);
   const compose = new URL(get('open-mail').href);
   assert.equal(compose.origin, 'https://mail.google.com');
   assert.equal(compose.searchParams.get('authuser'), 'studio.b.bln@gmail.com');

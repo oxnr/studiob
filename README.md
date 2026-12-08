@@ -95,3 +95,7 @@ Nach einer Kartenänderung die Quelldaten aktualisieren und `npm run render:menu
 ## Logo
 
 `assets/brand/` enthält die unveränderten schwarzen Vektorpfade aus der am 20.10.2026 gelieferten `STUDIO B.pdf`, ohne den leeren Seitenrand. `logo-mark.svg` zeigt Studio B mit Kreis im Kopf beider Seiten; `logo-full.svg` ergänzt die beiden Begleitzeilen im Abschluss der Startseite und wird dort per CSS weiß dargestellt. `favicon.svg` verwendet die vollständigen, separat vorhandenen B- und Kreispfade. Keine eingebetteten Schriften, Rasterbilder oder externen Verweise. Herkunft, Zuschnitt und Prüfsummen: `docs/logo-assets-2026-10-20.json`. Die Original-PDF bleibt außerhalb des öffentlichen Repositorys erhalten.
+
+Neue Benachrichtigungen enthalten einen mobilen Zusagelink. Dieser öffnet eine vorausgefüllte Antwort und übergibt sie per Fingertipp über mailto an die Standard-Mail-App. Der Gmail-Webentwurf und die Kopierfunktion stehen ebenfalls zur Verfügung. Beim Versand das Studio-B-Absenderkonto auswählen.
+
+Die Tagesansicht unter /termine.html öffnet die private Gmail-Suche nach dem gewünschten Besuchsdatum im Betreff der Formward-Nachricht. Datumsauswahl und Navigation sind öffentlich, Nachrichten und Gastdaten bleiben im angemeldeten Betreiberpostfach. Die Ansicht umfasst Anfragen einschließlich abgesagter und ungeklärter Termine. Manuelle Zusagen werden nicht als Buchungsstatus synchronisiert.

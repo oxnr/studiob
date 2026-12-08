@@ -95,9 +95,14 @@ function formwardData(booking, language) {
     _subject: `Studio B · Reservierungsanfrage · ${date} ${time} · ${requestId}`, _replyto: email,
     Name: name, 'E-Mail': email, Telefon: booking.phone, Termin: `${date} ${time} (Berlin)`,
     Personen: String(guests), Sprache: language, Nachricht: booking.note, 'Anfrage-ID': requestId,
-    'OK – Zusage in Gmail vorbereiten': compose.href,
   });
-  if (!email.includes('%')) form.set('Andere Antwort', createReplyLink(reply));
+  if (!email.includes('%')) {
+    const link = createReplyLink(reply);
+    form.set('OK – Zusage am Handy', link.replace('reply.html#', 'reply.html?action=accept#'));
+    form.set('Andere Antwort', link);
+  }
+  form.set('Gmail im Browser', compose.href);
+  form.set('Terminübersicht für Studio B', 'https://studiob.bar/termine.html');
   return form;
 }
 

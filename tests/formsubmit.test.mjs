@@ -174,7 +174,7 @@ test('Formward sends one fixed-field request and a localized owner approval link
     assert.ok(data.get('_subject').includes(booking.requestId));
     assert.equal(data.get('Anfrage-ID'), booking.requestId);
     assert.equal(data.get('Nachricht'), booking.note);
-    const link = new URL(data.get('OK – Zusage in Gmail vorbereiten'));
+    const link = new URL(data.get('Gmail im Browser'));
     assert.equal(link.origin, 'https://mail.google.com');
     assert.equal(link.searchParams.get('authuser'), 'studio.b.bln@gmail.com');
     assert.equal(link.searchParams.get('to'), email);
@@ -183,6 +183,8 @@ test('Formward sends one fixed-field request and a localized owner approval link
     assert.ok(!link.searchParams.get('body').includes(booking.note));
     assert.deepEqual([...link.searchParams.keys()].sort(), ['authuser', 'body', 'fs', 'su', 'to', 'view']);
     for (const key of ['to', '_cc', '_webhook', '_next']) assert.equal(data.has(key), false);
+    if (!email.includes('%')) assert.equal(data.get('OK – Zusage am Handy'), data.get('Andere Antwort').replace('reply.html#', 'reply.html?action=accept#'));
+    assert.equal(data.get('Terminübersicht für Studio B'), 'https://studiob.bar/termine.html');
     if (email.includes('%')) assert.equal(data.has('Andere Antwort'), false);
     else assert.match(data.get('Andere Antwort'), /^https:\/\/studiob\.bar\/reply\.html#v1=/);
   }

@@ -15,12 +15,14 @@ function updateMailLink() {
       authuser: 'studio.b.bln@gmail.com', view: 'cm', fs: '1', to: booking.email,
       su: draft.searchParams.get('subject'), body: draft.searchParams.get('body')
     });
+    get('native-mail').href = draft.href;
     link.href = compose.href;
     link.setAttribute('aria-disabled', 'false');
     link.tabIndex = 0;
     get('copy-reply').disabled = false;
     get('draft-error').hidden = true;
   } catch (error) {
+    get('native-mail').removeAttribute('href');
     link.removeAttribute('href');
     link.setAttribute('aria-disabled', 'true');
     link.tabIndex = -1;
@@ -60,12 +62,14 @@ function loadBooking() {
   get('reply-error').hidden = true;
   ['draft-section', 'custom-slot', 'question-field', 'mail-status', 'draft-error'].forEach(id => { get(id).hidden = true; });
   ['reply-subject', 'reply-body', 'question'].forEach(id => { get(id).value = ''; });
+  get('native-mail').removeAttribute('href');
   get('open-mail').removeAttribute('href');
   get('open-mail').setAttribute('aria-disabled', 'true');
   get('open-mail').tabIndex = -1;
   get('copy-reply').disabled = true;
   document.querySelectorAll('[data-action]').forEach(button => button.setAttribute('aria-pressed', 'false'));
   try {
+    const preset = new URLSearchParams(location.search).get('action');
     booking = decodeReplyFragment(location.hash);
     // The payload remains in memory only; reload requires opening the original mail link.
     history.replaceState(null, '', location.pathname);
@@ -79,6 +83,12 @@ function loadBooking() {
     get('alternative-time').value = booking.time;
     get('question').lang = booking.language;
     get('reply-workspace').hidden = false;
+    if (preset === 'accept') {
+      action = 'accept';
+      document.querySelectorAll('[data-action]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.action === action)));
+      updateDraft();
+      get('draft-section').scrollIntoView();
+    }
   } catch (error) {
     get('reply-error').textContent = error.message;
     get('reply-error').hidden = false;
