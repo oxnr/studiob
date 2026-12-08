@@ -6,7 +6,7 @@ function displayDay() {
     return;
   }
   const query = 'subject:"Reservierungsanfrage" subject:"' + day.value + '"';
-  link.href = 'https://mail.google.com/mail/u/studio.b.bln@gmail.com/#search/' + encodeURIComponent(query);
+  link.href = 'https://mail.google.com/mail/u/?authuser=studio.b.bln%40gmail.com#search/' + encodeURIComponent(query);
   link.textContent = 'Anfragen vom ' + new Intl.DateTimeFormat('de-DE', {
     dateStyle: 'medium', timeZone: 'UTC'
   }).format(new Date(day.value + 'T12:00:00Z')) + ' öffnen ↗';
