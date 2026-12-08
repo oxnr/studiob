@@ -90,7 +90,7 @@ function formwardData(booking, language) {
     _subject: `Studio B · Reservierungsanfrage · ${date} ${time} · ${requestId}`, _replyto: email,
     Name: name, 'E-Mail': email, Telefon: phone, Termin: `${date} ${time} (Berlin)`,
     Personen: String(guests), Sprache: language, Nachricht: note, 'Anfrage-ID': requestId,
-    'Antwort an den Gast': 'In der Originalmail auf „Antworten“ tippen. Als Empfänger ist die E-Mail-Adresse des Gasts hinterlegt.',
+    'Antwort an den Gast': 'Wenn in dieser Unterhaltung „Entwurf“ erscheint, zum Zusagen den Entwurf öffnen, prüfen und senden. Du kannst auch direkt in der Originalmail auf „Antworten“ tippen. Die Antwort geht an den Gast.',
     Termindaten: 'SB1.' + encoded + '.END',
   });
 }
