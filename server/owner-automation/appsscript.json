@@ -1,0 +1,15 @@
+{
+  "timeZone": "Europe/Berlin",
+  "runtimeVersion": "V8",
+  "dependencies": {
+    "enabledAdvancedServices": [
+      {"userSymbol":"Gmail","serviceId":"gmail","version":"v1"},
+      {"userSymbol":"Calendar","serviceId":"calendar","version":"v3"}
+    ]
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/gmail.modify",
+    "https://www.googleapis.com/auth/calendar.app.created",
+    "https://www.googleapis.com/auth/script.scriptapp"
+  ]
+}
