@@ -229,7 +229,7 @@ function bookingCard_(original,b,status,preview) {
     return CardService.newTextButton().setText(label).setOnClickAction(action);
   }
   if (!b) {
-    paragraph('Öffne die ursprüngliche Reservierungsanfrage von Studio B. Die Anfrage muss die aktuellen Termindaten enthalten.');
+    paragraph('Bei einer neuen Tischanfrage stehen „Zusage“ und „Absage“ direkt in der E-Mail. Für ältere Anfragen öffne die ursprüngliche Formward-Nachricht.');
   } else {
     const date = b.date.split('-').reverse().join('.');
     paragraph('<b>'+date+' · '+b.time+' Uhr · '+b.guests+' PAX</b><br>'+safeText_(b.name)+

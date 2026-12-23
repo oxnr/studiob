@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no, email=no, address=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#efeae4">
+  <title>Tischanfrage · Studio B</title>
+  <script src="./tisch.js?v=20261223-direkt"></script>
+  <script defer src="./site-config.js?v=20261223-direkt"></script>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
+  <link rel="stylesheet" href="./tisch.css?v=20261223-direkt">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="./assets/brand/logo-mark.svg" width="372" height="169" alt="Studio B">
+      <span>Tischanfrage<br>Nur fürs Team</span>
+    </header>
+    <div role="status" aria-atomic="true">
+      <h1 id="title">Tischanfrage</h1>
+      <p id="detail">Wir laden die Anfrage …</p>
+    </div>
+    <noscript>Bitte aktiviere JavaScript und öffne den Link erneut aus der E-Mail.</noscript>
+    <section id="preview" aria-label="Antwort an den Gast" hidden>
+      <dl>
+        <div><dt>Datum</dt><dd id="date"></dd></div>
+        <div><dt>Berlin</dt><dd id="time"></dd></div>
+        <div><dt>Personen</dt><dd id="guests"></dd></div>
+      </dl>
+      <div class="letter">
+        <div class="address">
+          <strong id="name"></strong>
+          <bdi id="email"></bdi>
+        </div>
+        <p id="reply"></p>
+      </div>
+      <button id="send" type="button" disabled></button>
+    </section>
+  </main>
+</body>
+</html>
