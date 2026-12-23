@@ -9,7 +9,7 @@ const booking={date:'2027-01-04',time:'10:30',guests:1,name:'<img src=x> & Deniz
 
 test('guest emails localize names, dates, party size and directions without leaking markup or identifiers',()=>{
   for (const [language,day,single,greeting,decline] of [
-    ['de','Montag, 4. Januar 2027','1 Person','Wir freuen uns auf dich!','keinen freien Tisch'],
+    ['de','Montag, 4. Januar 2027','1 Person','Wir freuen uns auf dich!','Leider ist kein Tisch frei.'],
     ['en','Monday, 4 January 2027','1 guest','We look forward to seeing you','no table available'],
     ['tr','4 Ocak 2027 Pazartesi','1 kişi','Sizi Kreuzberg’de ağırlamak','boş masamız yok']
   ]) {
@@ -26,6 +26,14 @@ test('guest emails localize names, dates, party size and directions without leak
       assert.equal(m.html.includes('href="'+link+'"'),choice==='accept');
       assert.equal(m.text.includes(link.replace('&amp;','&')),choice==='accept');
       assert.doesNotMatch(m.preview,/https:/);
+      if(choice==='reject'){
+        assert.doesNotMatch(m.html,/font-weight:bold|23px\/29px|Oranienstraße|href=/);
+        for(const format of [m.text,m.html,m.preview]){
+          assert.equal(format.split(day).length,2);
+          assert.equal(format.split(booking.time).length,2);
+          assert.ok(format.split('\n').some(line=>line.includes(day)&&line.includes(booking.time)&&line.includes(single)));
+        }
+      }
     }
   }
   assert.match(render({...booking,guests:2},'accept').html,/Wir freuen uns auf euch!/);

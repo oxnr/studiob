@@ -127,7 +127,7 @@ test('one owner notification per request, no response on preview or invalid link
     assert.equal(preview.status,'open');
     assert.equal(preview.choice,choice);
     assert.equal(preview.email,booking.email);
-    assert.match(preview.reply,choice==='accept'?/Dein Tisch ist reserviert\./:/keinen freien Tisch/);
+    assert.match(preview.reply,choice==='accept'?/Dein Tisch ist reserviert\./:/Leider ist kein Tisch frei/);
     for(const op of ['preview','confirm']){
       const opposite=choice==='accept'?'reject':'accept';
       const swapped=app.mail[0].body.split('#'+opposite+'.')[1].slice(0,64);
@@ -186,7 +186,7 @@ for(const [choice,other,status] of [['accept','reject','booked'],['reject','acce
     assert.equal(reply.get('in-reply-to'),undefined);
     assert.equal(reply.get('references'),undefined);
     assert.notEqual(reply.threadId,app.mail[0].threadId);
-    assert.equal(reply.subject,choice==='accept'?'Dein Tisch bei Studio B ist reserviert':'Deine Tischanfrage bei Studio B');
+    assert.equal(reply.subject,choice==='accept'?'Dein Tisch bei Studio B ist reserviert':'Leider kein freier Tisch bei Studio B');
     assert.deepEqual(reply.payload.parts.map(p=>p.mimeType),['text/plain','text/html']);
     for (const body of [reply.body,reply.html]){
       assert.doesNotMatch(body,/tisch\.html|[a-f0-9]{64}|Formward|SB1\./i);

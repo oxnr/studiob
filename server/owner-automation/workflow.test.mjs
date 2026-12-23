@@ -350,7 +350,7 @@ test('Gmail callbacks resolve the open message before comparing its API identifi
   const get=ctx.Gmail.Users.Messages.get;
   ctx.Gmail.Users.Messages.get=(account,id)=>get(account,id==='gmail-context'?original.id:id);
   const card=open();
-  assert.match(text(click(card,'Ablehnen','gmail-context')),/keinen freien Tisch/);
+  assert.match(text(click(card,'Ablehnen','gmail-context')),/Leider ist kein Tisch frei/);
   assert.equal(calls.mail.length,0);
 });
 

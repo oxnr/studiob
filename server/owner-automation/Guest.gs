@@ -7,11 +7,11 @@ function guestMail_(b,choice) {
     {weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Berlin'});
   const c={
     de:{
-      subject:yes?'Dein Tisch bei Studio B ist reserviert':'Deine Tischanfrage bei Studio B',
-      title:yes?'Dein Tisch ist reserviert.':'Vielleicht ein anderes Mal?',
+      subject:yes?'Dein Tisch bei Studio B ist reserviert':'Leider kein freier Tisch bei Studio B',
+      title:yes?'Dein Tisch ist reserviert.':'Leider ist kein Tisch frei.',
       hello:'Hallo '+b.name+',',
       message:yes?(solo?'wie schön, dass du vorbeikommst. Wir freuen uns auf dich!':'wie schön, dass ihr vorbeikommt. Wir freuen uns auf euch!'):
-        'danke für deine Anfrage. Leider haben wir zu dieser Zeit keinen freien Tisch mehr.',
+        'danke für deine Anfrage. Am '+date+' um '+b.time+' Uhr können wir leider keinen Tisch für '+b.guests+(solo?' Person':' Personen')+' reservieren.',
       slot:b.time+' Uhr · '+b.guests+(solo?' Person':' Personen'),
       directions:'Route in Google Maps öffnen',
       help:yes?'Falls sich etwas ändert, antworte einfach auf diese Mail.':
@@ -19,11 +19,11 @@ function guestMail_(b,choice) {
       sign:'Liebe Grüße aus Kreuzberg\nDein Studio-B-Team'
     },
     en:{
-      subject:yes?'Your table at Studio B is confirmed':'Your table request at Studio B',
-      title:yes?'Your table is booked.':'Another time?',
+      subject:yes?'Your table at Studio B is confirmed':'No table available at Studio B',
+      title:yes?'Your table is booked.':'Sorry, no table available.',
       hello:'Hi '+b.name+',',
       message:yes?'Thanks for booking with us. We look forward to seeing you in Kreuzberg!':
-        'Thanks for getting in touch. Unfortunately, we have no table available at the time you requested.',
+        'Thanks for getting in touch. Unfortunately, we have no table available for '+b.guests+(solo?' guest':' guests')+' on '+date+' at '+b.time+'.',
       slot:b.time+' · '+b.guests+(solo?' guest':' guests'),
       directions:'Get directions in Google Maps',
       help:yes?'If your plans change, just reply to this email.':
@@ -31,11 +31,11 @@ function guestMail_(b,choice) {
       sign:'Warm wishes,\nThe Studio B team'
     },
     tr:{
-      subject:yes?'Studio B rezervasyonunuz onaylandı':'Studio B rezervasyon talebiniz',
-      title:yes?'Masanız ayrıldı.':'Başka bir zaman?',
+      subject:yes?'Studio B rezervasyonunuz onaylandı':'Studio B’de istediğiniz saatte yer yok',
+      title:yes?'Masanız ayrıldı.':'Maalesef yerimiz yok.',
       hello:'Merhaba '+b.name+',',
       message:yes?'Rezervasyonunuz için teşekkürler. Sizi Kreuzberg’de ağırlamak için sabırsızlanıyoruz!':
-        'İlginiz için teşekkür ederiz. Maalesef istediğiniz saatte boş masamız yok.',
+        'İlginiz için teşekkür ederiz. '+date+' günü saat '+b.time+' için '+b.guests+' kişilik boş masamız yok.',
       slot:b.time+' · '+b.guests+' kişi',
       directions:'Google Haritalar’da yol tarifi al',
       help:yes?'Planınız değişirse bu e-postayı yanıtlamanız yeterli.':
@@ -43,7 +43,7 @@ function guestMail_(b,choice) {
       sign:'Sevgiler,\nStudio B ekibi'
     }
   }[b.language];
-  const preview=[c.title,c.hello+'\n'+c.message,date+'\n'+c.slot,yes && address+'\n'+c.directions,c.help,c.sign].filter(Boolean).join('\n\n');
+  const preview=[c.title,c.hello+'\n'+c.message,yes && date+'\n'+c.slot,yes && address+'\n'+c.directions,c.help,c.sign].filter(Boolean).join('\n\n');
   const text=yes?preview.replace('\n'+c.directions+'\n\n','\n'+c.directions+'\n'+route+'\n\n'):preview;
   const html=`<table role="presentation" lang="${b.language}" width="100%" border="0" cellpadding="0" cellspacing="0" align="center" bgcolor="#fbf8f2" style="max-width:530px;table-layout:fixed;color:#171312;font:16px/24px Helvetica,Arial,sans-serif">
   <tr><td bgcolor="#efeae4" style="padding:16px 6%;border-top:5px solid #381b21;border-bottom:1px solid #d5ccc0">
@@ -56,13 +56,13 @@ function guestMail_(b,choice) {
     <h1 style="margin:0 0 17px;font:normal 35px/39px Georgia,serif;letter-spacing:-1px;color:#381b21">${c.title}</h1>
     ${safeText_(c.hello)}<br>${c.message}
   </td></tr>
-  <tr><td bgcolor="#efeae4" style="padding:19px 6%;border-top:1px solid #d5ccc0;border-bottom:1px solid #d5ccc0">
+  ${yes?`<tr><td bgcolor="#efeae4" style="padding:19px 6%;border-top:1px solid #d5ccc0;border-bottom:1px solid #d5ccc0">
     <div style="font:normal 23px/29px Georgia,serif;color:#381b21">${date}</div>
     <div style="font-weight:bold;padding-top:5px">${c.slot}</div>
-    ${yes?`<div style="padding:5px 0 15px;color:#594d45;font-size:15px">${address}</div>
-    <a href="${safeText_(route)}" style="display:inline-block;padding:14px 18px;font:bold 14px/20px Helvetica,Arial,sans-serif;color:#fff;background-color:#381b21;text-decoration:none">${c.directions}&nbsp; ↗</a>`:''}
-  </td></tr>
-  <tr><td style="padding:20px 6% 24px">${c.help}<div style="margin-top:16px;font:italic 19px/25px Georgia,serif;color:#381b21">${safeText_(c.sign)}</div></td></tr>
+    <div style="padding:5px 0 15px;color:#594d45;font-size:15px">${address}</div>
+    <a href="${safeText_(route)}" style="display:inline-block;padding:14px 18px;font:bold 14px/20px Helvetica,Arial,sans-serif;color:#fff;background-color:#381b21;text-decoration:none">${c.directions}&nbsp; ↗</a>
+  </td></tr>`:''}
+  <tr><td style="padding:${yes?20:0}px 6% 24px">${c.help}<div style="margin-top:16px;font:italic 19px/25px Georgia,serif;color:#381b21">${safeText_(c.sign)}</div></td></tr>
 </table>`;
   return {subject:c.subject,preview,text,html};
 }
