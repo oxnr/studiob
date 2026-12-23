@@ -1,3 +1,5 @@
+import { berlinDateTime, closingTime } from './opening-hours.js?v=20261223-hours';
+
 const FORMWARD = /^https:\/\/forms\.formward\.eu\/f\/[A-Za-z0-9_-]{1,128}$/;
 const APPS_SCRIPT = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,160}\/exec$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -66,12 +68,10 @@ function validate(values, language, now) {
       time < '09:00' || time > '23:30') invalid();
   const calendarDate = new Date(`${date}T00:00:00Z`);
   if (!Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== date) invalid();
-  const berlin = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(now).map(({ type, value }) => [type, value]));
-  const today = `${berlin.year}-${berlin.month}-${berlin.day}`;
-  if (date < today || (date === today && time <= `${berlin.hour}:${berlin.minute}`)) {
+  const close = closingTime(date);
+  if (close && time >= close) invalid();
+  const { date: today, time: currentTime } = berlinDateTime(now);
+  if (date < today || (date === today && time <= currentTime)) {
     throw requestError('past_slot', language);
   }
   if ((calendarDate.getTime() - Date.parse(`${today}T00:00:00Z`)) / 86400000 > 180) {

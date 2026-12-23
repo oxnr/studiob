@@ -1,10 +1,12 @@
-import { translations } from './translations.js?v=20261021-reply-1';
+import { translations } from './translations.js?v=20261223-hours';
+import { berlinDateTime, showHolidayHours } from './opening-hours.js?v=20261223-hours';
 
 const languages = ['de','en','tr'];
 const requestedLanguage = new URL(location.href).searchParams.get('lang');
 
 function setLanguage(language) {
   document.documentElement.lang = language;
+  showHolidayHours(berlinDateTime().date);
   document.querySelectorAll('[data-i18n]').forEach(element => {
     element.textContent = translations[language][element.dataset.i18n];
   });
@@ -45,5 +47,8 @@ document.querySelectorAll('[data-lang]').forEach(button => {
   button.addEventListener('click', () => setLanguage(button.dataset.lang));
 });
 window.addEventListener('hashchange', showMenu);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) setLanguage(document.documentElement.lang);
+});
 setLanguage(languages.includes(requestedLanguage) ? requestedLanguage : 'de');
 showMenu();

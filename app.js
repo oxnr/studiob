@@ -1,5 +1,6 @@
-import { translations } from './translations.js?v=20261202-receipt';
-import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261208-gmail';
+import { translations } from './translations.js?v=20261223-hours';
+import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261223-hours';
+import { berlinDateTime, closingTime, showHolidayHours } from './opening-hours.js?v=20261223-hours';
 
 const form = document.querySelector('#reservation-form');
 const status = document.querySelector('#form-status');
@@ -30,6 +31,7 @@ function renderReceiptDetails() {
 function setLanguage(lang) {
   language = lang;
   document.documentElement.lang = lang;
+  showHolidayHours(berlinDateTime().date);
   document.querySelectorAll('[data-i18n]').forEach(element => {
     element.textContent = t(element.dataset.i18n);
   });
@@ -51,6 +53,7 @@ function setLanguage(lang) {
   for (const [name, key] of [['guests','guestsLabel'],['date','dateLabel'],['time','timeLabel']]) {
     form.elements[name].setAttribute('aria-label', t(key));
   }
+  updateSlots();
   if (submitting) submitButton.querySelector('[data-i18n]').textContent = t('sending');
   if (sentBooking) renderReceiptDetails();
   const url = new URL(location.href);
@@ -78,14 +81,6 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !mobileNav.hidden) { closeMenu(); menuButton.focus(); }
 });
 
-function berlinDateTime() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone:'Europe/Berlin', year:'numeric', month:'2-digit', day:'2-digit',
-    hour:'2-digit', minute:'2-digit', hourCycle:'h23'
-  }).formatToParts(new Date());
-  const p = Object.fromEntries(parts.map(part => [part.type,part.value]));
-  return { date:`${p.year}-${p.month}-${p.day}`, time:`${p.hour}:${p.minute}` };
-}
 const today = berlinDateTime().date;
 form.elements.date.min = today;
 const maxDate = new Date(`${today}T12:00:00Z`);
@@ -98,13 +93,21 @@ for (let minutes = 9 * 60; minutes <= 23 * 60 + 30; minutes += 30) {
 function updateSlots() {
   const now = berlinDateTime();
   form.elements.date.min = now.date;
+  const date = form.elements.date.value;
+  const close = closingTime(date);
   for (const option of form.elements.time.options) {
-    option.disabled = !!option.value && form.elements.date.value === now.date && option.value <= now.time;
+    option.hidden = Boolean(close && option.value >= close);
+    option.disabled = option.hidden || (!!option.value && date === now.date && option.value <= now.time);
   }
   if (form.elements.time.selectedOptions[0]?.disabled) form.elements.time.value = '';
+  form.querySelector('.form-hint').textContent = close ? t('holidayClosing').replace('{time}', close) : t('timeHint');
 }
 form.elements.date.addEventListener('change', updateSlots);
 form.elements.time.addEventListener('focus', updateSlots);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) setLanguage(language);
+  else updateSlots();
+});
 
 function showStatus(message, error = false) {
   status.hidden = false;

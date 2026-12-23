@@ -50,3 +50,28 @@
 }
 .receipt-details dt { color: var(--muted); font-size: 12px; }
 .receipt-details dd { margin: 5px 0 0; font-size: 15px; }
+
+.holiday-hours {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 22px;
+  padding: 12px 5%;
+  background: #381b21;
+  color: var(--paper);
+  text-align: center;
+  text-wrap: balance;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.holiday-hours strong {
+  font: 500 21px/1.2 var(--serif);
+  color: #ebcf97;
+}
+.visit-holidays { margin-top: 18px; border-left: 2px solid var(--accent); padding-left: 12px; }
+.visit-holidays strong { display: block; margin-bottom: 4px; }
+@media (max-width: 760px) {
+  .holiday-hours { flex-direction: column; font-size: 12px; }
+  .holiday-hours strong { font-size: 19px; }
+}

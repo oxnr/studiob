@@ -113,6 +113,22 @@ test('Berlin dates account for midnight, daylight saving and 180-day bounds', as
   assert.equal(calls.length, 3);
 });
 
+test('holiday closing times exclude late requests only on the two affected dates', async t => {
+  const allowed = [
+    ['2026-12-24', '17:30'], ['2026-12-25', '23:30'], ['2026-12-26', '23:30'],
+    ['2026-12-31', '21:30'], ['2027-01-01', '23:30'],
+  ];
+  const calls = browser(t, allowed.map(() => json(success)));
+  for (const [date, time] of [['2026-12-24', '18:00'], ['2026-12-24', '23:30'], ['2026-12-31', '22:00']]) {
+    await assert.rejects(submitReservation({ ...booking, date, time }, { now }), { code: 'invalid_input' });
+  }
+  assert.equal(calls.length, 0);
+  for (const [date, time] of allowed) {
+    assert.equal((await submitReservation({ ...booking, date, time }, { now })).success, true);
+  }
+  assert.equal(calls.length, allowed.length);
+});
+
 test('provider errors, malformed responses and unknown success shapes fail without retries', async t => {
   const failures = [
     [json({ success: false, message: 'Rejected' }), false],
