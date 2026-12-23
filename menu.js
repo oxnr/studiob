@@ -1,4 +1,4 @@
-import { translations } from './translations.js?v=20261223-hours';
+import { translations } from './translations.js?v=20261223-silvester';
 import { berlinDateTime, showHolidayHours } from './opening-hours.js?v=20261223-hours';
 
 const languages = ['de','en','tr'];

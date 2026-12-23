@@ -1,4 +1,4 @@
-import { translations } from './translations.js?v=20261223-hours';
+import { translations } from './translations.js?v=20261223-silvester';
 import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261223-gmail';
 import { berlinDateTime, closingTime, showHolidayHours } from './opening-hours.js?v=20261223-hours';
 
@@ -100,7 +100,12 @@ function updateSlots() {
     option.disabled = option.hidden || (!!option.value && date === now.date && option.value <= now.time);
   }
   if (form.elements.time.selectedOptions[0]?.disabled) form.elements.time.value = '';
-  form.querySelector('.form-hint').textContent = close ? t('holidayClosing').replace('{time}', close) : t('timeHint');
+  const hint = form.querySelector('.form-hint');
+  if (date === '2026-12-31') {
+    hint.textContent = t('newYearsEve') + ' ' + t('timeHint');
+  } else {
+    hint.textContent = close ? t('holidayClosing').replace('{time}', close) : t('timeHint');
+  }
 }
 form.elements.date.addEventListener('change', updateSlots);
 form.elements.time.addEventListener('focus', updateSlots);
