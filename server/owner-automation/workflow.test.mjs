@@ -4,6 +4,12 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const code = readFileSync(new URL('./Code.gs', import.meta.url), 'utf8');
+test('operator deployment can run the Gmail reservation card',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('./appsscript.json',import.meta.url),'utf8'));
+  assert.ok(manifest.oauthScopes.includes('https://www.googleapis.com/auth/gmail.addons.execute'));
+  assert.equal(manifest.addOns.gmail.contextualTriggers[0].onTriggerFunction,'onGmailMessageOpen');
+});
+
 const owner = 'studio.b.bln@gmail.com', guest = 'tést@example.test';
 const booking = {
   requestId:'3153da42-7d81-46d4-b65c-ad263b63ba81', name:'Réservation', email:guest,

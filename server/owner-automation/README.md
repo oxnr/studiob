@@ -11,6 +11,7 @@ This private Google Workspace add-on runs in the operator's Gmail account. It re
 
 ## Decisions and recovery
 
+- If Gmail reports a missing `gmail.addons.execute` permission, check the installed project's manifest against this version, save it and reauthorize by running `setupStudioB` as the operator. This prepares the calendar without sending a reply. Reload Gmail and reopen the original request.
 - **Annehmen** or **Ablehnen** shows a preview. **Zurück** returns without sending. The explicit send action replies only to the verified guest. Opening mail alone never sends or books.
 - **Gesendete Zusage eintragen** can record a previously sent, matching confirmation in the same conversation, including a standalone **OK** or **BESTÄTIGT**. The operator must handle a changed time, free-form reply or cancellation directly in the calendar.
 - The script stores the calendar ID and the Gmail source ID and decision per request UUID in project properties. A lock serializes decisions. An ambiguous send outcome blocks automatic resending. Check Sent and use **Kalendereintrag prüfen** to reconcile a confirmed send. An unsuccessful calendar insert can be retried there without sending a second message. The event ID is stable across retries.
