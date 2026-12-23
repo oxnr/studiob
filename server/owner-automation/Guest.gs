@@ -46,7 +46,12 @@ function guestMail_(b,choice) {
   const preview=[c.title,c.hello+'\n'+c.message,date+'\n'+c.slot,yes && address+'\n'+c.directions,c.help,c.sign].filter(Boolean).join('\n\n');
   const text=yes?preview.replace('\n'+c.directions+'\n\n','\n'+c.directions+'\n'+route+'\n\n'):preview;
   const html=`<table role="presentation" lang="${b.language}" width="100%" border="0" cellpadding="0" cellspacing="0" align="center" bgcolor="#fbf8f2" style="max-width:530px;table-layout:fixed;color:#171312;font:16px/24px Helvetica,Arial,sans-serif">
-  <tr><td bgcolor="#381b21" style="padding:21px 6%;color:#fbf8f2;font:bold 22px/26px Helvetica,Arial,sans-serif;letter-spacing:1px">STUDIO B <span style="color:#ebcf97;font:italic 16px/24px Georgia,serif;letter-spacing:0">&nbsp; Kreuzberg</span></td></tr>
+  <tr><td bgcolor="#efeae4" style="padding:16px 6%;border-top:5px solid #381b21;border-bottom:1px solid #d5ccc0">
+    <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
+      <td><img src="cid:logo@studiob.bar" alt="Studio B" width="112" height="51" style="display:block;border:0;color:#171312;font:bold 20px Helvetica,Arial,sans-serif"></td>
+      <td align="right" style="color:#381b21;font:italic 18px/23px Georgia,serif">Kreuzberg</td>
+    </tr></table>
+  </td></tr>
   <tr><td style="padding:25px 6% 20px;word-break:break-word">
     <h1 style="margin:0 0 17px;font:normal 35px/39px Georgia,serif;letter-spacing:-1px;color:#381b21">${c.title}</h1>
     ${safeText_(c.hello)}<br>${c.message}

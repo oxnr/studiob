@@ -57,9 +57,13 @@ function env() {
         if(!get('message-id'))headers.push({name:'Message-ID',value:'<'+id+'@example.test>'});
         const mimeType=get('content-type').split(';')[0];
         const payload={headers,mimeType};
-        if(mimeType==='multipart/alternative'){
-          const boundary=get('content-type').match(/boundary="([^"]+)"/)[1];
-          payload.parts=encoded.split('--'+boundary).slice(1,-1).map(part=>{
+        if(mimeType==='multipart/related'){
+          const outer=get('content-type').match(/boundary="([^"]+)"/)[1];
+          const [,content,image]=encoded.split('--'+outer);
+          assert.match(image,/Content-ID: <logo@studiob.bar>/);
+          assert.equal(Buffer.from(image.split('\r\n\r\n')[1],'base64').toString('hex',0,8),'89504e470d0a1a0a');
+          const boundary=content.match(/multipart\/alternative; boundary="([^"]+)"/)[1];
+          payload.parts=content.split('--'+boundary).slice(1,-1).map(part=>{
             const [meta,data]=part.trim().split('\r\n\r\n');
             return {mimeType:meta.match(/Content-Type: ([^;]+)/)[1],body:{data:new Int8Array(Buffer.from(data,'base64'))}};
           });

@@ -103,7 +103,7 @@ function encodeSubject_(str) {
 }
 function outbound_(b,choice) {
   const {subject,text,html}=guestMail_(b,choice);
-  // Both parts are base64, so a hyphenated delimiter cannot occur in either.
+  // All three parts are base64, so hyphenated delimiters cannot occur in their content.
   const boundary='studio-b-alternative';
   function part(type,value) {
     const body=Utilities.base64Encode(value.replace(/\r\n?|\n/g,'\r\n'),Utilities.Charset.UTF_8).match(/.{1,76}/g);
@@ -111,8 +111,12 @@ function outbound_(b,choice) {
       'Content-Transfer-Encoding: base64','',body.join('\r\n')].join('\r\n');
   }
   const raw=['From: Studio B <'+OWNER_EMAIL+'>','To: '+b.email,'Subject: '+encodeSubject_(subject),
-    'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','',
-    part('plain',text),part('html',html),'--'+boundary+'--',''].join('\r\n');
+    'MIME-Version: 1.0','Content-Type: multipart/related; boundary="studio-b-related"; type="multipart/alternative"','',
+    '--studio-b-related','Content-Type: multipart/alternative; boundary="'+boundary+'"','',
+    part('plain',text),part('html',html),'--'+boundary+'--','',
+    '--studio-b-related','Content-Type: image/png','Content-ID: <logo@studiob.bar>',
+    'Content-Disposition: inline','Content-Transfer-Encoding: base64','',
+    LOGO_PNG.match(/.{1,76}/g).join('\r\n'),'--studio-b-related--',''].join('\r\n');
   return {raw:Utilities.base64EncodeWebSafe(raw,Utilities.Charset.UTF_8)};
 }
 function confirms_(message, original, b) {

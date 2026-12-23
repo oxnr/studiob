@@ -12,6 +12,8 @@ The direct version uses the existing operator project, the same private calendar
 
 The guest receives a separate message from Studio B in the original guest language. The subject contains no internal metadata. The preview, HTML and text parts use Guest.gs. Only acceptances include the directions link from index.html. Look up this message in Sent by guest address and time, since the decision email no longer belongs to the private request thread. A sent message with an uncertain result must still be checked manually.
 
+The bundle embeds logo-mark.png as an inline, CID-referenced image for both decisions. No third-party image host or extra Apps Script permission is required. This is the website header asset assets/brand/logo-mark.svg rasterized at 372 px wide on #efeae4 with @resvg/resvg-js 2.6.2. If the logo changes, regenerate the PNG before bundling and check an actual Gmail message after deployment.
+
 ## Legacy Formward notifications
 
 The private Google Workspace add-on reads the opened Formward notification and its conversation, checks the sender and guest address, and offers **Annehmen** and **Ablehnen**. It does not modify the content of existing messages.

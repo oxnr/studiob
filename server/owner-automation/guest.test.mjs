@@ -16,7 +16,8 @@ test('guest emails localize names, dates, party size and directions without leak
     for(const choice of ['accept','reject']){
       const m=render({...booking,language},choice);
       assert.doesNotMatch(m.subject,/Re:|\d|PAX|\||Deniz/i);
-      assert.doesNotMatch(m.html,/<img|<script|tisch\.html|\.END|PAX/i);
+      assert.doesNotMatch(m.html,/<script|tisch\.html|\.END|PAX/i);
+      assert.deepEqual(m.html.match(/<img[^>]+>/g),[m.html.match(/<img src="cid:logo@studiob.bar" alt="Studio B"[^>]+>/)[0]]);
       assert.ok(m.html.includes('&lt;img src=x&gt; &amp; Deniz'));
       assert.ok(m.text.includes(booking.name));
       for(const field of [day,single,booking.time,choice==='accept'?greeting:decline]){

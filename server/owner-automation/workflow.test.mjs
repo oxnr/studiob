@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const code = ['Code.gs','Guest.gs'].map(file=>readFileSync(new URL(file,import.meta.url),'utf8')).join('\n');
+const logo = readFileSync(new URL('./logo-mark.png',import.meta.url));
 test('operator deployment can run the Gmail reservation card',()=>{
   const manifest=JSON.parse(readFileSync(new URL('./appsscript.json',import.meta.url),'utf8'));
   assert.ok(manifest.oauthScopes.includes('https://www.googleapis.com/auth/gmail.addons.execute'));
@@ -75,7 +76,7 @@ function env() {
     get:(_cal,id)=>stored.get(id),
   };
   const props=new Map([['calendarId','calendar']]);
-  const ctx=vm.createContext({Utilities:utilities,Gmail:{Users:users},Calendar:{Events:events},
+  const ctx=vm.createContext({LOGO_PNG:logo.toString('base64'),Utilities:utilities,Gmail:{Users:users},Calendar:{Events:events},
     PropertiesService:{getScriptProperties:()=>({
       getProperty:key=>props.get(key)??null,setProperty:(key,value)=>props.set(key,String(value)),
     })}});
@@ -98,8 +99,13 @@ function assertReply(out,expected) {
     return Buffer.from(word.match(/^=\?UTF-8\?B\?(.+)\?=$/)[1],'base64').toString();
   }).join('');
   assert.equal(subject,expected.subject);
-  const boundary=headers.match(/multipart\/alternative; boundary="([^"]+)"/)[1];
-  const parts=raw.split('--'+boundary);
+  const related=headers.match(/multipart\/related; boundary="([^"]+)"/)[1];
+  const [,content,image,end]=raw.split('--'+related);
+  assert.equal(end.trim(),'--');
+  assert.match(image,/Content-Type: image\/png\r\nContent-ID: <logo@studiob.bar>\r\nContent-Disposition: inline/);
+  assert.deepEqual(Buffer.from(image.split('\r\n\r\n')[1],'base64'),logo);
+  const boundary=content.match(/multipart\/alternative; boundary="([^"]+)"/)[1];
+  const parts=content.split('--'+boundary);
   assert.equal(parts.length,4);
   assert.equal(parts.pop().trim(),'--');
   for(const [index,type] of ['plain','html'].entries()){
