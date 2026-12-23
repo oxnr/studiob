@@ -48,16 +48,14 @@ Die Gestaltung verwendet ausschließlich vorhandene und vom Nutzer gelieferte St
 
 ## Reservierungen im Studio-B-Konto bearbeiten
 
-Neue Websiteanfragen enthalten die Gastadresse als Reply-To und den Wunschtermin in Berliner Zeit. In der Gmail-App auf dem iPhone die Originalnachricht öffnen und auf „Antworten“ tippen. Vor dem Senden die Gastadresse im Feld „An“ prüfen. Das funktioniert auch bei inaktiver Kalenderautomatik. In älteren Benachrichtigungen ebenfalls direkt in Gmail antworten. Falls ein älterer Link die Antwortseite öffnet, dort den Text kopieren und in die Antwort auf die Originalnachricht einfügen.
+Die private Gmail-Erweiterung wird im Studio-B-Konto installiert und einmalig freigegeben. Die Anleitung steht in [server/owner-automation/README.md](server/owner-automation/README.md).
 
-Nach Aktivierung der Betreiberautomatik gilt für neu eingehende Websiteanfragen:
+1. Die ursprüngliche Anfrage im Studio-B-Postfach öffnen. Auf dem iPhone unten in der Nachricht auf das goldene B tippen, am Computer rechts in der Gmail-Seitenleiste. „View submission“ öffnet die Formularansicht bei Formward.
+2. Datum, Uhrzeit, Personenzahl, Gastnotiz und Verfügbarkeit im Kalender prüfen. „Annehmen“ oder „Ablehnen“ wählen und die vorbereitete Antwort prüfen. Erst „Zusage senden und eintragen“ bzw. „Absage senden“ verschickt sie in der Sprache des Gastes.
+3. Eine Zusage erzeugt sofort einen privaten 90-Minuten-Termin in „Studio B · Reservierungen“ in Berliner Ortszeit. Bei einem Kalenderfehler „Kalendereintrag prüfen“ wählen. Gäste erhalten nur die E-Mail. Die Google-Kalender-App zeigt bestätigte Besuche in der Tages- oder Terminansicht. Offene Anfragen bleiben in Gmail.
+4. Für Rückfragen und eigene Antworten in der Originalmail auf „Antworten“ tippen und die Gastadresse prüfen. Bei einer manuellen Zusage mit „OK“ oder „BESTÄTIGT“ kann das Team in der ursprünglichen Nachricht „Gesendete Zusage eintragen“ wählen. Frei vereinbarte Ersatztermine, Änderungen, Stornierungen und ältere Anfragen ohne Termindaten pflegt das Team direkt in Google Kalender.
 
-1. Die Anfrage im Studio-B-Postfach öffnen. Im selben Gespräch erscheint beim nächsten Prüflauf (etwa alle fünf Minuten) ein bearbeitbarer Zusageentwurf in der Sprache des Gastes. In Gmail auf den Entwurf tippen, Verfügbarkeit und Empfänger prüfen.
-2. Für den angefragten Termin die vorbereitete Zusage unverändert senden. Alternativ direkt auf die Originalnachricht an den Gast mit dem alleinstehenden Wort `BESTÄTIGT` oder `OK` antworten. Der Gast bekommt diesen Wortlaut so zugeschickt. Für eine Absage, einen Alternativtermin oder eine Rückfrage den Entwurf durch die eigene Nachricht ersetzen. Solche Nachrichten legen keinen Termin an. Einen später individuell vereinbarten Ersatztermin mit dessen tatsächlicher Uhrzeit von Hand in den Kalender eintragen.
-3. Nach einer erkannten, versandten Zusage erscheint die Reservierung beim nächsten Prüflauf im privaten Google-Kalender „Studio B · Reservierungen“. Die Dauer von 90 Minuten dient der internen Planung. Die Gastadresse steht im Termineintrag und erhält keine Kalendereinladung. Gastdaten gehören weder in eine öffentliche Kalenderfreigabe noch in einen Link.
-4. In der Google-Kalender-App das Studio-B-Konto auswählen und „Studio B · Reservierungen“ einblenden. Die Tages- oder Terminansicht zeigt die bestätigten Besuche. Offene Anfragen bleiben in Gmail. Am Computer führt `/termine.html` zu Google Kalender.
-
-Vor Freigabe für den Betrieb mit einer ausdrücklich als Test markierten Anfrage an die vereinbarte Testadresse prüfen: Empfang bei Studio B, richtiger Gast im nativen Gmail-Entwurf, Eingang der versandten Zusage beim Gast und genau ein privater Termin zum vereinbarten Zeitpunkt. Auch prüfen, dass ein unversandter Entwurf und eine Rückfrage keinen Kalendereintrag auslösen. Ein Formularbeleg allein bestätigt die Aufnahme durch Formward.
+Am 24.12.2026 endet die Reservierungszeit um 18 Uhr, am 31.12.2026 um 22 Uhr. Der Feiertagshinweis ist bis einschließlich 01.01.2027 in Berliner Ortszeit sichtbar.
 
 ## Impressum und Datenschutz
 

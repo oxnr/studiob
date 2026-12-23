@@ -1,27 +1,22 @@
 # Studio B reservations in Gmail and Google Calendar
 
-The private Apps Script runs inside the studio.b.bln@gmail.com account. The public website sends requests to Formward. The script processes new Formward messages received after installation and creates a real reply draft addressed to the guest inside the original Gmail conversation. A five-minute trigger checks new requests and sent replies. Google controls its exact execution time.
+This private Google Workspace add-on runs in the operator's Gmail account. It reads the opened Formward notification and its conversation, checks the sender and guest address, and offers **Annehmen** and **Ablehnen**. The second button sends the reviewed answer. An acceptance also creates a private event. There is no public add-on endpoint or background inbox scan.
 
 ## Installation
 
-1. Sign in to the operator account, create a private standalone project at [Google Apps Script](https://script.google.com/home), and copy `Code.gs` into its editor.
-2. In Project Settings, enable “Show appsscript.json manifest file in editor”. Replace the manifest with the included `appsscript.json` and save both files. It enables the Gmail and Calendar advanced services.
-3. Run `setupStudioB` in the editor and authorize the private project as the operator. This creates the secondary calendar **Studio B · Reservierungen** and installs the scheduled trigger. A subsequent run on the same project reuses the saved calendar and trigger. No public script deployment is required.
-4. Verify that **Triggers** lists one time-based `syncStudioB` and that the most recent **Executions** succeeded. Verify the calendar is visible under **My calendars** in the operator account. Keep sharing limited to the intended operators, since the events include guest contact information.
+1. Open the private **Studio B · Gmail und Reservierungskalender** Apps Script project as the Studio B operator. Reuse this project to preserve its calendar ID and decision records. Copy `Code.gs` and `appsscript.json` into their respective files and save. Project Settings can show the manifest file. The manifest enables Gmail and Calendar advanced services, Gmail read and send access and access to calendars created by this app.
+2. In **Deploy > Test deployments**, select **Google Workspace Add-on** and **Install** for the operator account. The personal deployment uses the saved source. Keep editor access private. Remove a previously installed legacy `syncStudioB` trigger if present.
+3. Reload Gmail, open an original reservation notification, and select the gold B in Gmail's sidebar or at the bottom of the message on mobile. Authorize the project as the operator. Run `setupStudioB` in the script editor to prepare the calendar in advance, or let the first acceptance create it.
+4. In Google Calendar select **Studio B · Reservierungen** under the same account. Verify its sharing settings and restrict access to the intended operators. The add-on schedules a private 90-minute event in Europe/Berlin time with PAX, name, contact details, note, language and request ID. It sends no invitations.
 
-## Owner workflow
+## Decisions and recovery
 
-Open the incoming request or the Drafts folder in the Studio B Gmail account, open the editable confirmation and tap **Send**. Alternatively, reply to the guest in the original conversation with just **OK** or **BESTÄTIGT**. The next sync creates a private 90-minute event in Berlin time. The event lists the guest, group size, email, phone, message, language and request ID. Guests receive the owner's email. They receive no calendar invitation.
+- **Annehmen** or **Ablehnen** shows a preview. **Zurück** returns without sending. The explicit send action replies only to the verified guest. Opening mail alone never sends or books.
+- **Gesendete Zusage eintragen** can record a previously sent, matching confirmation in the same conversation, including a standalone **OK** or **BESTÄTIGT**. The operator must handle a changed time, free-form reply or cancellation directly in the calendar.
+- The script stores the calendar ID and the Gmail source ID and decision per request UUID in project properties. A lock serializes decisions. An ambiguous send outcome blocks automatic resending. Check Sent and use **Kalendereintrag prüfen** to reconcile a confirmed send. An unsuccessful calendar insert can be retried there without sending a second message. The event ID is stable across retries.
+- If an old request lacks a valid Termindaten block, reply directly in Gmail and enter the agreed slot manually. For Gmail on mobile open the original notification rather than an outgoing reply within the conversation.
+- To disable the add-on use **Deploy > Test deployments > Uninstall**. The owner keeps existing mail and appointments.
 
-For a question, alternative time or refusal, replace the draft text before sending. A modified confirmation or an alternative agreed later requires a manual calendar entry. An identical second confirmation of the original request reuses the same event. Later cancellations and time changes should be maintained directly in the calendar.
+## Verification
 
-## Monitoring and recovery
-
-- `StudioB-Entwurf` means the script prepared the request or found an existing draft or reply. `StudioB-Kalender` marks the request once its confirmed event exists.
-- `StudioB-Pruefen` marks incoming messages the script could not validate. Review them manually. Requests in the old email format can be answered directly in Gmail and entered manually in Calendar.
-- Run `syncStudioB` manually for an immediate check. API errors leave affected work eligible for retry, and Apps Script Executions lists the relevant internal Gmail message IDs. The source mail remains in Gmail.
-- To stop the integration, delete its `syncStudioB` time trigger. Existing emails, drafts and calendar entries remain accessible. Keep the existing Apps Script project and its script properties when updating code.
-
-## Tests
-
-Run `node --test server/owner-automation/workflow.test.mjs` from the repository root. To exercise production, submit a request to an authorized test mailbox, wait for the real draft in the operator's Gmail and send it manually. Check the email in the guest mailbox and the slot in the owner calendar. A second sync must preserve a single event. Use separate test requests to check a refusal and a time proposal.
+Run `node --test server/owner-automation/workflow.test.mjs` for the mocked Gmail, card and Calendar tests. For a live check, submit an explicitly labelled test request with an authorized address. Check the preview and recipient in the operator inbox. Verify receipt after the operator sends, the exact event time, PAX, private visibility and a single calendar entry on repeat opening. Use a separate test for refusal and verify that it creates no event.

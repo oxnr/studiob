@@ -205,7 +205,8 @@ test('Formward routes native replies to the guest with complete visit details an
     assert.equal(data.get('Personen'), booking.guests);
     assert.equal(data.get('Sprache'), language);
     assert.match(data.get('Antwort an den Gast'), /Originalmail.*„Antworten“/);
-    assert.match(data.get('Antwort an den Gast'), /„Entwurf“.*prüfen und senden/);
+    assert.match(data.get('Antwort an den Gast'), /goldene B.*„Annehmen“.*„Ablehnen“.*prüfen und senden.*Kalender/);
+    assert.doesNotMatch(data.get('Antwort an den Gast'), /https?:|mailto:|googlegmail:/i);
     assert.deepEqual([...data.keys()].sort(), [
       '_gotcha', '_subject', '_replyto', 'Termindaten', 'Name', 'E-Mail', 'Telefon', 'Termin',
       'Personen', 'Sprache', 'Nachricht', 'Anfrage-ID', 'Antwort an den Gast',

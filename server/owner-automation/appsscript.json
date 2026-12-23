@@ -8,8 +8,20 @@
     ]
   },
   "oauthScopes": [
-    "https://www.googleapis.com/auth/gmail.modify",
-    "https://www.googleapis.com/auth/calendar.app.created",
-    "https://www.googleapis.com/auth/script.scriptapp"
-  ]
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/calendar.app.created"
+  ],
+  "addOns": {
+    "common": {
+      "name": "Studio B",
+      "logoUrl": "https://studiob.bar/assets/apple-touch-icon.png",
+      "layoutProperties": {"primaryColor":"#381b21","secondaryColor":"#805829"}
+    },
+    "gmail": {
+      "contextualTriggers": [
+        {"unconditional":{},"onTriggerFunction":"onGmailMessageOpen"}
+      ]
+    }
+  }
 }

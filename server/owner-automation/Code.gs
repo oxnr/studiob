@@ -1,4 +1,4 @@
-// Private standalone Apps Script. Run setupStudioB once in the operator account.
+// Private Gmail add-on, installed only in the Studio B operator account.
 const OWNER_EMAIL = 'studio.b.bln@gmail.com';
 const SOURCE_EMAIL = 'no-reply@formward.eu';
 const ZONE = 'Europe/Berlin';
@@ -10,22 +10,22 @@ function requireStudioB_() {
     throw Error('Bitte ausschließlich mit dem Studio-B-Betreiberkonto einrichten.');
   }
 }
+function calendarId_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('calendarId');
+  if (!id) {
+    const calendar = Calendar.Calendars.insert({summary:'Studio B · Reservierungen', timeZone:ZONE});
+    id = calendar.id;
+    props.setProperty('calendarId', id);
+  }
+  return id;
+}
+
 function setupStudioB() {
   requireStudioB_();
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const props = PropertiesService.getScriptProperties();
-    if (!props.getProperty('calendarId')) {
-      const calendar = Calendar.Calendars.insert({summary:'Studio B · Reservierungen', timeZone:ZONE});
-      props.setProperty('calendarId', calendar.id);
-    }
-    if (!props.getProperty('started')) props.setProperty('started', String(Math.floor(Date.now()/1000)));
-    if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'syncStudioB')) {
-      ScriptApp.newTrigger('syncStudioB').timeBased().everyMinutes(5).create();
-    }
-  } finally { lock.releaseLock(); }
-  syncStudioB();
+  lock.waitLock(3000);
+  try { calendarId_(); } finally { lock.releaseLock(); }
 }
 
 function header_(message, key) {
@@ -60,9 +60,10 @@ function booking_(message) {
   const auth = header_(message, 'authentication-results');
   if (!/^\s*mx\.google\.com\s*;/i.test(auth) ||
       !/\bdkim=pass\b[^;]*\bheader\.(?:i=@|d=)formward\.eu(?:\s|;|$)/i.test(auth)) return null;
-  const plain = textPart_(message.payload, 'text/plain') ||
-    textPart_(message.payload, 'text/html').replace(/<[^>]*>/g, ' ');
-  const fields = plain.split(/(?:^|\s)Termindaten\s*:?\s*/i);
+  const text = textPart_(message.payload, 'text/plain');
+  const plain = text.includes('SB1.') ? text : textPart_(message.payload, 'text/html')
+    .replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ');
+  const fields = plain.split(/(?:^|\s)\**Termindaten\**\s*:?\s*/i);
   const frame = fields.length > 1 && /^SB1\.([\w\s-]{1,14000}?)\.END\b/.exec(fields.pop());
   if (!frame) return null;
   let b;
@@ -92,17 +93,27 @@ function acceptance_(b) {
   };
   return texts[b.language];
 }
-function createDraft_(original, b) {
+function rejection_(b) {
+  const date = b.date.split('-').reverse().join('.');
+  const texts = {
+    de: 'Hallo '+b.name+',\n\nvielen Dank für deine Anfrage. Leider haben wir am '+date+' um '+b.time+' Uhr keinen freien Tisch für euch. Vielleicht klappt es an einem anderen Tag.\n\nLiebe Grüße\nDein Studio-B-Team',
+    en: 'Hi '+b.name+',\n\nthank you for your request. Unfortunately, we have no table available on '+date+' at '+b.time+' (Berlin time). We hope to welcome you another time.\n\nBest wishes,\nYour Studio B team',
+    tr: 'Merhaba '+b.name+',\n\nrezervasyon talebiniz için teşekkür ederiz. Maalesef '+date+' tarihinde saat '+b.time+' için boş masamız yok. Sizi başka bir zaman ağırlamayı umuyoruz.\n\nSevgiler,\nStudio B ekibi'
+  };
+  return texts[b.language];
+}
+function outbound_(original, b, choice) {
+  const text = choice === 'accept' ? acceptance_(b) : rejection_(b);
   const mid = header_(original, 'message-id').trim();
   if (!/^<[^<>\s]+@[^<>\s]+>$/.test(mid)) throw Error('Keine gültige Message-ID für den Antwortentwurf.');
   const subject = 'Re: '+header_(original, 'subject');
   // Fold encoded words between complete Unicode characters (RFC 2047, max 75 per word).
   const encoded = subject.match(/.{1,24}/gu).map(s => '=?UTF-8?B?'+Utilities.base64Encode(s,Utilities.Charset.UTF_8)+'?=').join('\r\n ');
-  const body = Utilities.base64Encode(acceptance_(b).replace(/\n/g,'\r\n'), Utilities.Charset.UTF_8).match(/.{1,76}/g).join('\r\n');
+  const body = Utilities.base64Encode(text.replace(/\n/g,'\r\n'), Utilities.Charset.UTF_8).match(/.{1,76}/g).join('\r\n');
   const raw = ['From: '+OWNER_EMAIL,'To: '+b.email,'Subject: '+encoded,
     'In-Reply-To: '+mid,'References: '+mid,'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',body].join('\r\n');
-  Gmail.Users.Drafts.create({message:{threadId:original.threadId,raw:Utilities.base64EncodeWebSafe(raw,Utilities.Charset.UTF_8)}},'me');
+  return {threadId:original.threadId,raw:Utilities.base64EncodeWebSafe(raw,Utilities.Charset.UTF_8)};
 }
 function confirms_(message, original, b) {
   if (!(message.labelIds || []).includes('SENT') || message.threadId !== original.threadId ||
@@ -120,9 +131,9 @@ function event_(b, original) {
   const end = new Date(start.getTime()+SLOT_MINUTES*60000);
   // Calendar supports HTML in descriptions. Encode all guest-supplied values as text.
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const fields = [['Gast',b.name],['Personen',b.guests],['E-Mail',b.email],['Telefon',b.phone],
+  const fields = [['Gast',b.name],['Personen',b.guests],['Termin',b.date+' · '+b.time+' Uhr (Berlin)'],['E-Mail',b.email],['Telefon',b.phone],
     ['Sprache',b.language],['Nachricht',b.note || '–'],['Anfrage-ID',b.requestId]];
-  return { id:'b'+b.requestId.replace(/-/g,''), summary:'Studio B · '+b.guests+' Pers. · '+b.name,
+  return { id:'b'+b.requestId.replace(/-/g,''), summary:b.guests+' PAX · '+b.name+' · Studio B',
     location:'Oranienstraße 168, 10999 Berlin', visibility:'private',
     start:{dateTime:start.toISOString(),timeZone:ZONE}, end:{dateTime:end.toISOString(),timeZone:ZONE},
     description:fields.map(([k,v])=>k+': '+esc(v)).join('\n'),
@@ -140,66 +151,132 @@ function saveEvent_(calendarId,b,original) {
     if (!source || source.studioBSource !== original.id || source.studioBRequest !== b.requestId || found.status==='cancelled') throw error;
   }
 }
-function labels_() {
-  const all=Gmail.Users.Labels.list('me').labels || [];
-  const labels={};
-  for (const key of ['Entwurf','Kalender','Geprueft','Pruefen']) {
-    const name='StudioB-'+key;
-    labels[key]=(all.find(l=>l.name===name) || Gmail.Users.Labels.create({name},'me')).id;
+
+// Persist only the source ID and the outcome. A timeout after Gmail accepted a
+// message must never trigger another send, even if Calendar is unavailable.
+function state_(original, booking) {
+  const saved = PropertiesService.getScriptProperties().getProperty('request.'+booking.requestId);
+  if (!saved) return '';
+  const [id, state] = saved.split(':');
+  return id === original.id ? state : 'duplicate';
+}
+
+function decision_(original, b, choice) {
+  if (!['accept','reject','calendar'].includes(choice)) throw Error('Ungültige Aktion.');
+  const props = PropertiesService.getScriptProperties();
+  const remember = state => props.setProperty('request.'+b.requestId,original.id+':'+state);
+  let state = state_(original,b);
+  if (['booked','declined','duplicate'].includes(state)) return state;
+  if (state === 'calendarPending' && choice !== 'calendar') return state;
+  if (state !== 'calendarPending') {
+    const thread = Gmail.Users.Threads.get('me',original.threadId,{format:'full'});
+    const replies = (thread.messages || []).filter(m =>
+      (m.labelIds || []).includes('SENT') && mailbox_(header_(m,'from')) === OWNER_EMAIL &&
+      mailbox_(header_(m,'to')) === b.email.toLowerCase());
+    if (replies.some(m => confirms_(m,original,b))) {
+      remember('calendarPending');
+    } else {
+      if (replies.length) return 'answered';
+      if (state === 'uncertain') return 'uncertain';
+      if ((thread.messages || []).some(m => (m.labelIds || []).includes('DRAFT'))) return 'draft';
+      if (choice === 'calendar') return 'unconfirmed';
+      if (Utilities.parseDate(b.date+' '+b.time,ZONE,'yyyy-MM-dd HH:mm').getTime() <= Date.now()) return 'expired';
+      const message = outbound_(original,b,choice);
+      if (choice === 'accept') calendarId_();
+      remember('uncertain');
+      try {
+        const sent = Gmail.Users.Messages.send(message,'me');
+        if (!sent || !sent.id) return 'uncertain';
+      } catch (_) { return 'uncertain'; }
+      if (choice === 'reject') {
+        remember('declined');
+        return 'declined';
+      }
+      remember('calendarPending');
+    }
   }
-  return labels;
-}
-function tag_(id,labels) { Gmail.Users.Messages.modify({addLabelIds:labels},'me',id); }
-function ids_(query) {
-  const ids=[]; let token;
-  do {
-    const options={q:query,maxResults:100};
-    if (token) options.pageToken=token;
-    const batch=Gmail.Users.Messages.list('me',options);
-    (batch.messages || []).forEach(msg=>ids.push(msg.id)); token=batch.nextPageToken;
-  } while(token);
-  return ids;
-}
-function syncStudioB() {
-  requireStudioB_();
-  const lock=LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
   try {
-    const props=PropertiesService.getScriptProperties();
-    const calendar=props.getProperty('calendarId'), started=props.getProperty('started');
-    if (!calendar || !started) throw Error('Zuerst setupStudioB ausführen.');
-    const labels=labels_();
-    const scope=' after:'+started+' subject:Reservierungsanfrage -in:trash -in:spam';
-    const errors=[];
-    // Snapshot IDs before adding labels; otherwise pagination can skip messages.
-    const originals=ids_('from:'+SOURCE_EMAIL+scope+' -label:StudioB-Entwurf -label:StudioB-Pruefen');
-    for (const id of originals) {
-      try {
-        const original=Gmail.Users.Messages.get('me',id,{format:'full'});
-        const b=booking_(original);
-        if (!b) {tag_(id,[labels.Pruefen]); continue;}
-        const thread=Gmail.Users.Threads.get('me',original.threadId,{format:'metadata',metadataHeaders:['To','From']});
-        const answered=(thread.messages || []).some(m=>
-          (m.labelIds || []).some(l=>l==='DRAFT'||l==='SENT') && mailbox_(header_(m,'to'))===b.email.toLowerCase());
-        if (!answered) createDraft_(original,b);
-        tag_(id,[labels.Entwurf]);
-      } catch (_) {errors.push(id);}
+    saveEvent_(calendarId_(),b,original);
+  } catch (_) { return 'calendarPending'; }
+  remember('booked');
+  return 'booked';
+}
+
+const STATUS_TEXT = {
+  booked: 'Zugesagt und im Kalender „Studio B · Reservierungen“ eingetragen.',
+  declined: 'Absage gesendet. Kein Kalendereintrag angelegt.',
+  calendarPending: 'Zusage versendet. Der Kalendereintrag ist noch offen.',
+  duplicate: 'Diese Anfrage-ID wurde schon in einer anderen Nachricht bearbeitet. Bitte prüfe die Unterhaltung.',
+  answered: 'Es gibt bereits eine Antwort an den Gast. Bitte prüfe sie in Gmail.',
+  draft: 'In dieser Unterhaltung ist noch ein Entwurf offen. Bitte prüfe ihn zuerst.',
+  uncertain: 'Versand unklar. Prüfe „Gesendet“. Eine zweite E-Mail ist gesperrt.',
+  unconfirmed: 'Keine gesendete Zusage für diesen Termin gefunden.',
+  expired: 'Der angefragte Termin liegt in der Vergangenheit.'
+};
+
+function safeText_(value) {
+  return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>');
+}
+
+function bookingCard_(original,b,status,preview) {
+  const section = CardService.newCardSection();
+  const paragraph = text => section.addWidget(CardService.newTextParagraph().setText(text));
+  function button(label,step) {
+    const action = CardService.newAction().setFunctionName('bookingAction')
+      .setParameters({source:original.id,step});
+    return CardService.newTextButton().setText(label).setOnClickAction(action);
+  }
+  if (!b) {
+    paragraph('Öffne die ursprüngliche Reservierungsanfrage von Studio B. Die Anfrage muss die aktuellen Termindaten enthalten.');
+  } else {
+    const date = b.date.split('-').reverse().join('.');
+    paragraph('<b>'+date+' · '+b.time+' Uhr · '+b.guests+' PAX</b><br>'+safeText_(b.name)+
+      '<br>'+safeText_(b.email)+'<br>'+safeText_(b.phone));
+    if (b.note) paragraph('<b>Gastnotiz</b><br>'+safeText_(b.note));
+    if (status) {
+      paragraph(STATUS_TEXT[status]);
+      if (status === 'calendarPending' || status === 'uncertain') {
+        section.addWidget(button('Kalendereintrag prüfen','calendar'));
+      }
+    } else if (preview) {
+      const accept = preview === 'accept';
+      paragraph('<b>Antwort an '+safeText_(b.email)+'</b><br><br>'+safeText_(accept ? acceptance_(b) : rejection_(b)));
+      section.addWidget(button(accept ? 'Zusage senden und eintragen' : 'Absage senden','send-'+preview));
+      section.addWidget(button('Zurück','back'));
+    } else {
+      section.addWidget(CardService.newButtonSet()
+        .addButton(button('Annehmen','accept')).addButton(button('Ablehnen','reject')));
+      section.addWidget(button('Gesendete Zusage eintragen','calendar'));
     }
-    for (const id of ids_('in:sent'+scope+' -label:StudioB-Geprueft')) {
-      try {
-        const sent=Gmail.Users.Messages.get('me',id,{format:'full'});
-        const thread=Gmail.Users.Threads.get('me',sent.threadId,{format:'full'});
-        for (const original of thread.messages || []) {
-          if (Number(original.internalDate) < Number(started)*1000) continue;
-          const b=booking_(original);
-          if (!b || !confirms_(sent,original,b)) continue;
-          saveEvent_(calendar,b,original);
-          tag_(original.id,[labels.Kalender]);
-          break;
-        }
-        tag_(id,[labels.Geprueft]);
-      } catch (_) {errors.push(id);}
-    }
-    if (errors.length) throw Error('Erneuter Versuch beim nächsten Lauf. Interne Gmail-IDs: '+errors.join(', '));
-  } finally { lock.releaseLock(); }
+  }
+  return CardService.newCardBuilder()
+    .setHeader(CardService.newCardHeader().setTitle('Studio B · Reservierung'))
+    .addSection(section).build();
+}
+
+function onGmailMessageOpen(e) {
+  requireStudioB_();
+  const original = Gmail.Users.Messages.get('me',e.gmail.messageId,{format:'full'});
+  const b = booking_(original);
+  return [bookingCard_(original,b,b && state_(original,b))];
+}
+
+function bookingAction(e) {
+  requireStudioB_();
+  const {source,step} = e.commonEventObject.parameters;
+  if (!source || source !== e.gmail.messageId) throw Error('Bitte die ursprüngliche Anfrage erneut öffnen.');
+  const original = Gmail.Users.Messages.get('me',source,{format:'full'});
+  const b = booking_(original);
+  if (!b) throw Error('Die Reservierungsdaten konnten nicht geprüft werden.');
+  let status = state_(original,b);
+  const preview = ['accept','reject'].includes(step) ? step : null;
+  if (['send-accept','send-reject','calendar'].includes(step)) {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(2500)) throw Error('Eine Anfrage wird bearbeitet. Bitte erneut öffnen.');
+    try { status = decision_(original,b,step.replace(/^send-/,'')); }
+    finally { lock.releaseLock(); }
+  }
+  const card = bookingCard_(original,b,status,preview);
+  return CardService.newActionResponseBuilder()
+    .setNavigation(CardService.newNavigation().updateCard(card)).setStateChanged(true).build();
 }

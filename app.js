@@ -1,5 +1,5 @@
 import { translations } from './translations.js?v=20261223-hours';
-import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261223-hours';
+import { hasReservationEndpoint, submitReservation } from './formsubmit-service.js?v=20261223-gmail';
 import { berlinDateTime, closingTime, showHolidayHours } from './opening-hours.js?v=20261223-hours';
 
 const form = document.querySelector('#reservation-form');
