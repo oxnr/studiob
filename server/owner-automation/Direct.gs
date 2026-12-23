@@ -60,7 +60,7 @@ function directRequest_(b,props) {
     return 'https://studiob.bar/tisch.html#'+choice+'.'+token;
   };
   const html=noticeHtml_(b,link('accept'),link('reject'));
-  const subject='Tischanfrage | '+b.date.split('-').reverse().join('.')+' '+b.time+' | '+b.guests+' PAX | '+id.slice(0,8);
+  const subject=encodeSubject_('Tischanfrage für den '+b.date.split('-').reverse().join('.')+' um '+b.time+' Uhr');
   const body=Utilities.base64Encode(html,Utilities.Charset.UTF_8).match(/.{1,76}/g).join('\r\n');
   const raw=['From: Studio B <'+OWNER_EMAIL+'>','To: '+OWNER_EMAIL,'Subject: '+subject,
     'MIME-Version: 1.0','Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',body].join('\r\n');
@@ -90,7 +90,7 @@ function directAction_({op,choice,token},props) {
   }
   if (op==='preview') {
     return {ok:true,status:'open',choice,date:b.date,time:b.time,guests:b.guests,name:b.name,email:b.email,
-      reply:choice==='accept' ? acceptance_(b) : rejection_(b)};
+      reply:guestMail_(b,choice).preview};
   }
   const original=Gmail.Users.Messages.get('me',r.source,{format:'full'});
   if (!original || original.id!==r.source || (original.labelIds||[]).includes('TRASH')) return {ok:false,code:'invalid'};

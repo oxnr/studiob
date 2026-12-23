@@ -1,0 +1,63 @@
+// The private preview, plain text and HTML share one set of guest-facing words.
+function guestMail_(b,choice) {
+  const yes=choice==='accept', solo=b.guests===1;
+  const route='https://www.google.com/maps/dir/?api=1&destination=Studio%20B%2C%20Oranienstra%C3%9Fe%20168%2C%2010999%20Berlin';
+  const address='Oranienstraße 168, 10999 Berlin';
+  const date=new Date(b.date+'T12:00:00Z').toLocaleDateString({de:'de-DE',en:'en-GB',tr:'tr-TR'}[b.language],
+    {weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Berlin'});
+  const c={
+    de:{
+      subject:yes?'Dein Tisch bei Studio B ist reserviert':'Deine Tischanfrage bei Studio B',
+      title:yes?'Dein Tisch ist reserviert.':'Vielleicht ein anderes Mal?',
+      hello:'Hallo '+b.name+',',
+      message:yes?(solo?'wie schön, dass du vorbeikommst. Wir freuen uns auf dich!':'wie schön, dass ihr vorbeikommt. Wir freuen uns auf euch!'):
+        'danke für deine Anfrage. Leider haben wir zu dieser Zeit keinen freien Tisch mehr.',
+      slot:b.time+' Uhr · '+b.guests+(solo?' Person':' Personen'),
+      directions:'Route in Google Maps öffnen',
+      help:yes?'Falls sich etwas ändert, antworte einfach auf diese Mail.':
+        'Passt auch eine andere Uhrzeit? Schreib uns einfach zurück. Wir schauen gern nach.',
+      sign:'Liebe Grüße aus Kreuzberg\nDein Studio-B-Team'
+    },
+    en:{
+      subject:yes?'Your table at Studio B is confirmed':'Your table request at Studio B',
+      title:yes?'Your table is booked.':'Another time?',
+      hello:'Hi '+b.name+',',
+      message:yes?'Thanks for booking with us. We look forward to seeing you in Kreuzberg!':
+        'Thanks for getting in touch. Unfortunately, we have no table available at the time you requested.',
+      slot:b.time+' · '+b.guests+(solo?' guest':' guests'),
+      directions:'Get directions in Google Maps',
+      help:yes?'If your plans change, just reply to this email.':
+        'Would another time work for you? Reply to this email and we’ll be happy to check.',
+      sign:'Warm wishes,\nThe Studio B team'
+    },
+    tr:{
+      subject:yes?'Studio B rezervasyonunuz onaylandı':'Studio B rezervasyon talebiniz',
+      title:yes?'Masanız ayrıldı.':'Başka bir zaman?',
+      hello:'Merhaba '+b.name+',',
+      message:yes?'Rezervasyonunuz için teşekkürler. Sizi Kreuzberg’de ağırlamak için sabırsızlanıyoruz!':
+        'İlginiz için teşekkür ederiz. Maalesef istediğiniz saatte boş masamız yok.',
+      slot:b.time+' · '+b.guests+' kişi',
+      directions:'Google Haritalar’da yol tarifi al',
+      help:yes?'Planınız değişirse bu e-postayı yanıtlamanız yeterli.':
+        'Başka bir saat size uyar mı? Bu e-postayı yanıtlayın, sizin için kontrol edelim.',
+      sign:'Sevgiler,\nStudio B ekibi'
+    }
+  }[b.language];
+  const preview=[c.title,c.hello+'\n'+c.message,date+'\n'+c.slot,yes && address+'\n'+c.directions,c.help,c.sign].filter(Boolean).join('\n\n');
+  const text=yes?preview.replace('\n'+c.directions+'\n\n','\n'+c.directions+'\n'+route+'\n\n'):preview;
+  const html=`<table role="presentation" lang="${b.language}" width="100%" border="0" cellpadding="0" cellspacing="0" align="center" bgcolor="#fbf8f2" style="max-width:530px;table-layout:fixed;color:#171312;font:16px/24px Helvetica,Arial,sans-serif">
+  <tr><td bgcolor="#381b21" style="padding:21px 6%;color:#fbf8f2;font:bold 22px/26px Helvetica,Arial,sans-serif;letter-spacing:1px">STUDIO B <span style="color:#ebcf97;font:italic 16px/24px Georgia,serif;letter-spacing:0">&nbsp; Kreuzberg</span></td></tr>
+  <tr><td style="padding:25px 6% 20px;word-break:break-word">
+    <h1 style="margin:0 0 17px;font:normal 35px/39px Georgia,serif;letter-spacing:-1px;color:#381b21">${c.title}</h1>
+    ${safeText_(c.hello)}<br>${c.message}
+  </td></tr>
+  <tr><td bgcolor="#efeae4" style="padding:19px 6%;border-top:1px solid #d5ccc0;border-bottom:1px solid #d5ccc0">
+    <div style="font:normal 23px/29px Georgia,serif;color:#381b21">${date}</div>
+    <div style="font-weight:bold;padding-top:5px">${c.slot}</div>
+    ${yes?`<div style="padding:5px 0 15px;color:#594d45;font-size:15px">${address}</div>
+    <a href="${safeText_(route)}" style="display:inline-block;padding:14px 18px;font:bold 14px/20px Helvetica,Arial,sans-serif;color:#fff;background-color:#381b21;text-decoration:none">${c.directions}&nbsp; ↗</a>`:''}
+  </td></tr>
+  <tr><td style="padding:20px 6% 24px">${c.help}<div style="margin-top:16px;font:italic 19px/25px Georgia,serif;color:#381b21">${safeText_(c.sign)}</div></td></tr>
+</table>`;
+  return {subject:c.subject,preview,text,html};
+}

@@ -45,7 +45,9 @@ function env() {
     Messages:{
       send(out,user){
         assert.equal(user,'me');
-        const [raw,encoded]=Buffer.from(out.raw,'base64url').toString().split('\r\n\r\n');
+        const message=Buffer.from(out.raw,'base64url').toString();
+        const end=message.indexOf('\r\n\r\n');
+        const raw=message.slice(0,end),encoded=message.slice(end+4);
         const headers=raw.replace(/\r\n /g,' ').split('\r\n').map(line=>{
           const i=line.indexOf(':');
           return {name:line.slice(0,i),value:line.slice(i+1).trim()};
@@ -53,9 +55,18 @@ function env() {
         const id=(1000+mail.length).toString(16), threadId=out.threadId||id;
         const get=k=>headers.find(h=>h.name.toLowerCase()===k)?.value;
         if(!get('message-id'))headers.push({name:'Message-ID',value:'<'+id+'@example.test>'});
-        const bytes=Buffer.from(encoded,'base64');
-        mail.push({id,threadId,labelIds:['SENT'],get,body:bytes.toString().replace(/\r\n/g,'\n'),
-          payload:{headers,mimeType:get('content-type').split(';')[0],body:{data:new Int8Array(bytes)}}});
+        const mimeType=get('content-type').split(';')[0];
+        const payload={headers,mimeType};
+        if(mimeType==='multipart/alternative'){
+          const boundary=get('content-type').match(/boundary="([^"]+)"/)[1];
+          payload.parts=encoded.split('--'+boundary).slice(1,-1).map(part=>{
+            const [meta,data]=part.trim().split('\r\n\r\n');
+            return {mimeType:meta.match(/Content-Type: ([^;]+)/)[1],body:{data:new Int8Array(Buffer.from(data,'base64'))}};
+          });
+        }else payload.body={data:new Int8Array(Buffer.from(encoded,'base64'))};
+        const contents=(payload.parts||[payload]).map(p=>Buffer.from(p.body.data).toString().replace(/\r\n/g,'\n'));
+        const subject=get('subject').split(' ').map(word=>Buffer.from(word.match(/^=\?UTF-8\?B\?(.+)\?=$/)[1],'base64').toString()).join('');
+        mail.push({id,threadId,labelIds:['SENT'],get,subject,body:contents[0],html:contents[1],payload});
         return {id,threadId};
       },
       get:(_me,id)=>mail.find(m=>m.id===id),
@@ -91,7 +102,7 @@ function submit({mail,post}) {
   assert.equal(mail.length,1);
   const [notice]=mail;
   assert.equal(notice.get('to'),owner);
-  assert.match(notice.get('subject'),/^[\x20-\x7e]+$/);
+  assert.equal(notice.subject,'Tischanfrage für den 02.01.2027 um 10:30 Uhr');
   assert.equal(notice.payload.mimeType,'text/html');
   assert.doesNotMatch(notice.body,/formward|View submission|SB1\./i);
   const tokens=Object.fromEntries([...notice.body.matchAll(/href="https:\/\/studiob\.bar\/tisch\.html#(accept|reject)\.([a-f0-9]{64})"/g)].map(m=>m.slice(1)));
@@ -112,7 +123,7 @@ test('one owner notification per request, no response on preview or invalid link
     assert.equal(preview.status,'open');
     assert.equal(preview.choice,choice);
     assert.equal(preview.email,booking.email);
-    assert.match(preview.reply,choice==='accept'?/wir bestätigen/:/keinen freien Tisch/);
+    assert.match(preview.reply,choice==='accept'?/Dein Tisch ist reserviert\./:/keinen freien Tisch/);
     for(const op of ['preview','confirm']){
       const opposite=choice==='accept'?'reject':'accept';
       const swapped=app.mail[0].body.split('#'+opposite+'.')[1].slice(0,64);
@@ -151,7 +162,7 @@ test('a discarded owner message cannot be used to send a confirmation',()=>{
 });
 
 for(const [choice,other,status] of [['accept','reject','booked'],['reject','accept','declined']]){
-  test(choice+' sends exactly the previewed text once, including after repeat and opposite taps',()=>{
+  test(choice+' sends one clean, independent guest mail even after repeat and opposite taps',()=>{
     const app=env();
     const action=submit(app);
     const preview=action('preview',choice);
@@ -167,8 +178,20 @@ for(const [choice,other,status] of [['accept','reject','booked'],['reject','acce
     assert.equal(reply.get('to'),booking.email);
     assert.equal(reply.get('cc'),undefined);
     assert.equal(reply.get('bcc'),undefined);
-    assert.equal(reply.body.trim(),preview.reply.trim());
-    assert.doesNotMatch(reply.body,/tisch\.html|[a-f0-9]{64}/);
+    assert.equal(reply.get('from'),'Studio B <'+owner+'>');
+    assert.equal(reply.get('in-reply-to'),undefined);
+    assert.equal(reply.get('references'),undefined);
+    assert.notEqual(reply.threadId,app.mail[0].threadId);
+    assert.equal(reply.subject,choice==='accept'?'Dein Tisch bei Studio B ist reserviert':'Deine Tischanfrage bei Studio B');
+    assert.deepEqual(reply.payload.parts.map(p=>p.mimeType),['text/plain','text/html']);
+    for (const body of [reply.body,reply.html]){
+      assert.doesNotMatch(body,/tisch\.html|[a-f0-9]{64}|Formward|SB1\./i);
+      assert.ok(!body.includes(booking.requestId));
+      assert.ok(!body.includes(booking.note));
+      assert.equal(body.includes('https://www.google.com/maps/dir/'),choice==='accept');
+    }
+    assert.equal(preview.status,'open');
+    assert.equal(reply.body.replace(/\nhttps:\/\/www\.google\.com\/maps\/dir\/[^\n]+/,''),preview.reply);
     assert.equal(app.events.length,choice==='accept'?1:0);
     if(choice==='accept'){
       const [event]=app.events;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const code = readFileSync(new URL('./Code.gs', import.meta.url), 'utf8');
+const code = ['Code.gs','Guest.gs'].map(file=>readFileSync(new URL(file,import.meta.url),'utf8')).join('\n');
 test('operator deployment can run the Gmail reservation card',()=>{
   const manifest=JSON.parse(readFileSync(new URL('./appsscript.json',import.meta.url),'utf8'));
   assert.ok(manifest.oauthScopes.includes('https://www.googleapis.com/auth/gmail.addons.execute'));
@@ -58,7 +58,7 @@ function env() {
         calls.mail.push(out);
         assert.equal(account,'me');
         // Sent can lag behind the API response. A repeat tap must still be safe.
-        return {id:'outgoing',threadId:out.threadId,labelIds:['SENT']};
+        return {id:'outgoing',threadId:'guest-thread',labelIds:['SENT']};
       },
     },
   };
@@ -87,15 +87,41 @@ function env() {
 }
 
 function assertReply(out,expected) {
-  assert.equal(out.threadId,'thread');
+  assert.deepEqual(Object.keys(out),['raw']);
   const raw=Buffer.from(out.raw,'base64url').toString();
-  const [headers,body]=raw.split('\r\n\r\n');
-  assert.match(headers,/In-Reply-To: <provider@formward.eu>/);
-  assert.match(headers,/References: <provider@formward.eu>/);
+  const headers=raw.slice(0,raw.indexOf('\r\n\r\n'));
+  assert.ok(headers.includes('From: Studio B <'+owner+'>\r\n'));
   assert.ok(headers.includes('To: '+guest+'\r\n'));
-  assert.doesNotMatch(headers,/^(?:Cc|Bcc):/im);
-  assert.equal(Buffer.from(body,'base64').toString().replace(/\r\n/g,'\n'),expected);
+  assert.doesNotMatch(headers,/^(?:Cc|Bcc|In-Reply-To|References):/im);
+  const subject=headers.match(/^Subject: (.*(?:\r\n .*)*)/m)[1].split('\r\n ').map(word=>{
+    assert.ok(word.length<=75);
+    return Buffer.from(word.match(/^=\?UTF-8\?B\?(.+)\?=$/)[1],'base64').toString();
+  }).join('');
+  assert.equal(subject,expected.subject);
+  const boundary=headers.match(/multipart\/alternative; boundary="([^"]+)"/)[1];
+  const parts=raw.split('--'+boundary);
+  assert.equal(parts.length,4);
+  assert.equal(parts.pop().trim(),'--');
+  for(const [index,type] of ['plain','html'].entries()){
+    const [meta,body]=parts[index+1].trim().split('\r\n\r\n');
+    assert.ok(meta.includes('Content-Type: text/'+type+'; charset=UTF-8'));
+    assert.ok(meta.includes('Content-Transfer-Encoding: base64'));
+    assert.ok(body.split('\r\n').every(line=>line.length<=76));
+    const decoded=Buffer.from(body,'base64').toString().replace(/\r\n/g,'\n');
+    assert.equal(decoded,type==='plain'?expected.text:expected.html);
+    assert.doesNotMatch(decoded,/Formward|tisch\.html#|SB1\.|<special>/i);
+    assert.ok(!decoded.includes(booking.requestId));
+  }
 }
+
+test('subject encoding respects UTF-8 boundaries and header line limits',()=>{
+  const {ctx}=env();
+  const text='Reservierung – İzmir 🥂'.repeat(4);
+  const encoded=ctx.encodeSubject_(text);
+  assert.ok(('Subject: '+encoded).split('\r\n').every(line=>line.length<=78));
+  assert.equal(ctx.header_(message('test',{Subject:encoded},''),'subject'),text);
+  assert.throws(()=>ctx.encodeSubject_('Bad\r\nCc: other@example.test'));
+});
 
 test('accept sends one reply and creates one private Berlin calendar event with the reservation details',()=>{
   const {ctx,calls,decide}=env();
@@ -103,7 +129,7 @@ test('accept sends one reply and creates one private Berlin calendar event with 
   decide('accept');
   decide('reject');
   assert.equal(calls.mail.length,1);
-  assertReply(calls.mail[0],ctx.acceptance_(booking));
+  assertReply(calls.mail[0],ctx.guestMail_(booking,'accept'));
   assert.equal(calls.events.length,1);
   const [event]=calls.events;
   assert.equal(event.visibility,'private');
@@ -125,8 +151,8 @@ test('reject sends the decline once and cannot be reversed by a stale accept or 
   decide('accept');
   decide('calendar');
   assert.equal(calls.mail.length,1);
-  assertReply(calls.mail[0],ctx.rejection_(booking));
-  assert.notEqual(ctx.rejection_(booking),ctx.acceptance_(booking));
+  assertReply(calls.mail[0],ctx.guestMail_(booking,'reject'));
+  assert.notEqual(ctx.guestMail_(booking,'reject').text,ctx.guestMail_(booking,'accept').text);
   assert.equal(calls.events.length,0);
 });
 
@@ -275,17 +301,15 @@ function gmailUI(language='de') {
 }
 
 test('Gmail previews are local to the open message, escape notes and only send on final approval',()=>{
-  const greetings={de:'Hallo ',en:'Hi ',tr:'Merhaba '};
-  for(const [language,greeting] of Object.entries(greetings)) {
+  for(const language of ['de','en','tr']) {
     const {open,click,text,calls,ctx,localized}=gmailUI(language);
     const card=open();
     assert.match(text(card),/19:30 Uhr · 2 PAX/);
     assert.match(text(card),/&lt;special&gt;<br>notes/);
     assert.doesNotMatch(text(card),/<special>/);
     const preview=click(card,'Annehmen');
-    const reply=ctx.acceptance_(localized);
-    assert.ok(reply.startsWith(greeting));
-    assert.ok(text(preview).includes(reply.replace(/\n/g,'<br>')));
+    const reply=ctx.guestMail_(localized,'accept');
+    assert.ok(text(preview).includes(ctx.safeText_(reply.preview)));
     const back=click(preview,'Zurück');
     const reviewed=click(back,'Annehmen');
     assert.equal(calls.mail.length,0);
@@ -300,12 +324,11 @@ test('Gmail previews are local to the open message, escape notes and only send o
 });
 
 test('Gmail decline preview uses the guest language and only the final button sends a refusal',()=>{
-  for(const [language,phrase] of [['de','keinen freien Tisch'],['en','no table available'],['tr','boş masamız yok']]) {
+  for(const language of ['de','en','tr']) {
     const {open,click,text,calls,ctx,localized}=gmailUI(language);
     const preview=click(open(),'Ablehnen');
-    assert.ok(text(preview).includes(phrase));
-    const reply=ctx.rejection_(localized);
-    assert.ok(text(preview).includes(reply.replace(/\n/g,'<br>')));
+    const reply=ctx.guestMail_(localized,'reject');
+    assert.ok(text(preview).includes(ctx.safeText_(reply.preview)));
     assert.equal(calls.mail.length,0);
     assert.equal(calls.events.length,0);
     const done=click(preview,'Absage senden');

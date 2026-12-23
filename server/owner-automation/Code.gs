@@ -86,6 +86,7 @@ function booking_(message) {
   if (isNaN(date.getTime()) || date.toISOString().slice(0,10) !== b.date) return null;
   return b;
 }
+// Match confirmations already sent in the original Formward thread.
 function acceptance_(b) {
   const date = b.date.split('-').reverse().join('.');
   const texts = {
@@ -95,27 +96,24 @@ function acceptance_(b) {
   };
   return texts[b.language];
 }
-function rejection_(b) {
-  const date = b.date.split('-').reverse().join('.');
-  const texts = {
-    de: 'Hallo '+b.name+',\n\nvielen Dank für deine Anfrage. Leider haben wir am '+date+' um '+b.time+' Uhr keinen freien Tisch für euch. Vielleicht klappt es an einem anderen Tag.\n\nLiebe Grüße\nDein Studio-B-Team',
-    en: 'Hi '+b.name+',\n\nthank you for your request. Unfortunately, we have no table available on '+date+' at '+b.time+' (Berlin time). We hope to welcome you another time.\n\nBest wishes,\nYour Studio B team',
-    tr: 'Merhaba '+b.name+',\n\nrezervasyon talebiniz için teşekkür ederiz. Maalesef '+date+' tarihinde saat '+b.time+' için boş masamız yok. Sizi başka bir zaman ağırlamayı umuyoruz.\n\nSevgiler,\nStudio B ekibi'
-  };
-  return texts[b.language];
+function encodeSubject_(str) {
+  if (!str || /[\x00-\x1f\x7f]/.test(str)) throw Error('Ungültiger Betreff.');
+  // Ten Unicode characters fit an RFC 2047 word even at four UTF-8 bytes each.
+  return str.match(/.{1,10}/gsu).map(s=>'=?UTF-8?B?'+Utilities.base64Encode(s,Utilities.Charset.UTF_8)+'?=').join('\r\n ');
 }
-function outbound_(original, b, choice) {
-  const text = choice === 'accept' ? acceptance_(b) : rejection_(b);
-  const mid = header_(original, 'message-id').trim();
-  if (!/^<[^<>\s]+@[^<>\s]+>$/.test(mid)) throw Error('Keine gültige Message-ID für den Antwortentwurf.');
-  const subject = 'Re: '+header_(original, 'subject');
-  // Fold encoded words between complete Unicode characters (RFC 2047, max 75 per word).
-  const encoded = subject.match(/.{1,24}/gu).map(s => '=?UTF-8?B?'+Utilities.base64Encode(s,Utilities.Charset.UTF_8)+'?=').join('\r\n ');
-  const body = Utilities.base64Encode(text.replace(/\n/g,'\r\n'), Utilities.Charset.UTF_8).match(/.{1,76}/g).join('\r\n');
-  const raw = ['From: '+OWNER_EMAIL,'To: '+b.email,'Subject: '+encoded,
-    'In-Reply-To: '+mid,'References: '+mid,'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',body].join('\r\n');
-  return {threadId:original.threadId,raw:Utilities.base64EncodeWebSafe(raw,Utilities.Charset.UTF_8)};
+function outbound_(b,choice) {
+  const {subject,text,html}=guestMail_(b,choice);
+  // Both parts are base64, so a hyphenated delimiter cannot occur in either.
+  const boundary='studio-b-alternative';
+  function part(type,value) {
+    const body=Utilities.base64Encode(value.replace(/\r\n?|\n/g,'\r\n'),Utilities.Charset.UTF_8).match(/.{1,76}/g);
+    return ['--'+boundary,'Content-Type: text/'+type+'; charset=UTF-8',
+      'Content-Transfer-Encoding: base64','',body.join('\r\n')].join('\r\n');
+  }
+  const raw=['From: Studio B <'+OWNER_EMAIL+'>','To: '+b.email,'Subject: '+encodeSubject_(subject),
+    'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','',
+    part('plain',text),part('html',html),'--'+boundary+'--',''].join('\r\n');
+  return {raw:Utilities.base64EncodeWebSafe(raw,Utilities.Charset.UTF_8)};
 }
 function confirms_(message, original, b) {
   if (!(message.labelIds || []).includes('SENT') || message.threadId !== original.threadId ||
@@ -183,7 +181,7 @@ function decision_(original, b, choice) {
       if ((thread.messages || []).some(m => (m.labelIds || []).includes('DRAFT'))) return 'draft';
       if (choice === 'calendar') return 'unconfirmed';
       if (Utilities.parseDate(b.date+' '+b.time,ZONE,'yyyy-MM-dd HH:mm').getTime() <= Date.now()) return 'expired';
-      const message = outbound_(original,b,choice);
+      const message = outbound_(b,choice);
       if (choice === 'accept') calendarId_();
       remember('uncertain');
       try {
@@ -242,7 +240,7 @@ function bookingCard_(original,b,status,preview) {
       }
     } else if (preview) {
       const accept = preview === 'accept';
-      paragraph('<b>Antwort an '+safeText_(b.email)+'</b><br><br>'+safeText_(accept ? acceptance_(b) : rejection_(b)));
+      paragraph('<b>Antwort an '+safeText_(b.email)+'</b><br><br>'+safeText_(guestMail_(b,preview).preview));
       section.addWidget(button(accept ? 'Zusage senden und eintragen' : 'Absage senden','send-'+preview));
       section.addWidget(button('Zurück','back'));
     } else {
