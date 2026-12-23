@@ -43,7 +43,10 @@ function env() {
   const messages=[original];
   const utilities = {
     Charset:{UTF_8:'UTF-8'},base64Encode:s=>Buffer.from(s).toString('base64'),base64EncodeWebSafe:b64,
-    base64Decode:s=>Buffer.from(s,'base64'),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),
+    base64Decode:s=>Buffer.from(s,'base64'),base64DecodeWebSafe:s=>{
+      assert.equal(typeof s,'string');
+      return Buffer.from(s,'base64url');
+    },
     newBlob:b=>({getDataAsString:()=>Buffer.from(b).toString()}),parseDate:parseBerlin,
   };
   const users={
@@ -202,6 +205,18 @@ test('manual confirmation recognition checks operator, single guest, sent label 
   }
 });
 
+test('Apps Script byte arrays work for multipart requests and sent confirmations',()=>{
+  const {ctx,original,sent}=env();
+  const bytes=text=>Array.from(new Int8Array(Buffer.from(text)));
+  original.payload.parts=[{mimeType:'text/plain',body:{data:bytes('Für zwei\n'+frame)}}];
+  original.payload.mimeType='multipart/alternative';
+  delete original.payload.body;
+  assert.equal(ctx.booking_(original).name,booking.name);
+  const reply=sent();
+  reply.payload.body.data=bytes(ctx.acceptance_(booking));
+  assert.equal(ctx.confirms_(reply,original,booking),true);
+});
+
 test('unverified or divergent intake is rejected before offering a decision',()=>{
   const {ctx,original}=env();
   const check=(headers={},body=frame)=>ctx.booking_(message('x',{...sourceHeaders,...headers},body));
@@ -299,6 +314,15 @@ test('Gmail decline preview uses the guest language and only the final button se
     assert.equal(calls.events.length,0);
     assert.match(text(done),/Absage gesendet/);
   }
+});
+
+test('Gmail callbacks resolve the open message before comparing its API identifier',()=>{
+  const {ctx,open,click,text,calls,original}=gmailUI();
+  const get=ctx.Gmail.Users.Messages.get;
+  ctx.Gmail.Users.Messages.get=(account,id)=>get(account,id==='gmail-context'?original.id:id);
+  const card=open();
+  assert.match(text(click(card,'Ablehnen','gmail-context')),/keinen freien Tisch/);
+  assert.equal(calls.mail.length,0);
 });
 
 test('stale Gmail actions cannot send for another message or a request that no longer validates',()=>{

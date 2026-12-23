@@ -46,7 +46,9 @@ function mailbox_(value) {
 }
 function textPart_(part, mime) {
   if (part.mimeType === mime && !part.filename && part.body && part.body.data) {
-    return Utilities.newBlob(Utilities.base64DecodeWebSafe(part.body.data)).getDataAsString('UTF-8');
+    const data = part.body.data;
+    const bytes = typeof data === 'string' ? Utilities.base64DecodeWebSafe(data) : data;
+    return Utilities.newBlob(bytes).getDataAsString('UTF-8');
   }
   for (const child of part.parts || []) {
     const text = textPart_(child, mime);
@@ -264,8 +266,10 @@ function onGmailMessageOpen(e) {
 function bookingAction(e) {
   requireStudioB_();
   const {source,step} = e.commonEventObject.parameters;
-  if (!source || source !== e.gmail.messageId) throw Error('Bitte die ursprüngliche Anfrage erneut öffnen.');
-  const original = Gmail.Users.Messages.get('me',source,{format:'full'});
+  if (!source) throw Error('Anfrage-ID fehlt. Bitte die ursprüngliche Anfrage erneut öffnen.');
+  if (!e.gmail?.messageId) throw Error('Keine geöffnete Nachricht. Bitte die ursprüngliche Anfrage erneut öffnen.');
+  const original = Gmail.Users.Messages.get('me',e.gmail.messageId,{format:'full'});
+  if (original?.id !== source) throw Error('Bitte die ursprüngliche Anfrage erneut öffnen.');
   const b = booking_(original);
   if (!b) throw Error('Die Reservierungsdaten konnten nicht geprüft werden.');
   let status = state_(original,b);
