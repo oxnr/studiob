@@ -5,7 +5,7 @@ Redesign der bestehenden Website **studiob.bar** auf Basis von `oxnr/studiob`.
 ## Status
 
 Produktive Version für GitHub Pages (`main`, Repository-Root, Domain `studiob.bar`).
-Der Direktversand nutzt Formward Free. Am 2. Dezember 2026 wurde eine gekennzeichnete Testanfrage im Studio-B-Posteingang nachgewiesen. Die neue Betreiberfunktion für Gmail und Kalender benötigt eine einmalige Freigabe und Aktivierung im Studio-B-Konto.
+Seit dem 23. Dezember 2026 nutzt das Formular den Direktversand über Google Apps Script. Die neue Benachrichtigung enthält Zusage und Absage direkt in der Mail. Für ältere Formward-Mails bleibt die Gmail-Erweiterung verfügbar.
 
 - Eigene Studio-B-Fotos, das originale Vektorlogo aus der gelieferten `STUDIO B.pdf` und warme dunkle Farbwelt. Die am 20.10.2026 gelieferten Fotos ergänzen Hero, Açaí-Bereich und eine aufklappbare Galerie.
 - Ergänzt: Tag-/Abendbereiche, Kontakt, Telefon, Formular und mobile Reservierungsnavigation.
@@ -34,13 +34,9 @@ Das erzeugt `dist/` mit ausschließlich auszuliefernden Dateien. Der private Sit
 
 ## E-Mail-Ablauf
 
-Für Formward Free im Betreiberkonto ein Formular anlegen und als einzigen Empfänger für sofortige Benachrichtigungen studio.b.bln@gmail.com verifizieren. Als erlaubten Ursprung `https://studiob.bar` setzen. Das Formular schickt keine Kopie an Gäste. Für einen Test können ausschließlich synthetische Anfragedaten manuell an die vereinbarte Testadresse weitergeleitet werden. Für reguläre Anfragen keine dauerhafte Testadresse im Anbieter hinterlegen.
+Website und Bestätigungsseite nutzen `tisch-config.js`. Die Web-App sendet eine neue Anfrage nur an das Studio-B-Postfach. Sie läuft unter dem bereits verwendeten Google-Konto. Die Anfrage wird erst als angenommen angezeigt, wenn der Dienst eine erfolgreiche Gmail-Übergabe für die richtige Anfrage-ID bestätigt. Bei unklarem Versand zeigt das Formular die Telefonnummer an.
 
-Die öffentliche URL `https://forms.formward.eu/f/<formId>` in `site-config.js` erst nach einem gekennzeichneten Test bis zum Betreiberpostfach eintragen. Im Postfach Empfänger, Gastdaten und die Gastadresse im Feld „An“ einer direkten Antwort prüfen. Ohne Versandanschluss zeigt die Website die E-Mail-Adresse und Telefonnummer des Betriebs. Der Browser akzeptiert die Anbieterquittung nur bei HTTP 200, `ok: true` und einer gespeicherten Submission-ID. Die Quittung bestätigt die Aufnahme durch den Anbieter. Für einen Zustellnachweis den Posteingang prüfen. [Formward-Dokumentation](https://formward.eu/docs/ingest)
-
-Der kostenlose Tarif umfasst 50 Einreichungen pro Monat und eine reguläre Speicherdauer von 30 Tagen. Oberhalb des Kontingents kann der Dienst weitere Anfragen zunächst im Ordner „Over limit“ aufnehmen und trotzdem Erfolg melden. Diese Anfragen bleiben unverarbeitet, auch der Versand der Benachrichtigung kann ausbleiben. Bei vollem Ordner meldet der Dienst HTTP 402. Auslastung und Ordner im Betreiberkonto prüfen, bevor das Kontingent erschöpft ist. [Tarifumfang](https://formward.eu/plans) · [Verhalten bei Überschreitung](https://formward.eu/docs/ingest)
-
-Der bisherige Apps-Script-Adapter und `server/studiob-apps-script.gs` bleiben im Code für bestehende Installationen verfügbar. Vor einem Wechsel zurück die Datenschutzhinweise und die Versandkonfiguration auf die tatsächliche Verarbeitung anpassen.
+Für den Quelltext der Web-App und die Tests siehe [Betriebsanleitung](server/owner-automation/README.md). Der alte Formward-Adapter und `site-config.js` bleiben im Repository, sind in der aktuellen Seite aber nicht eingebunden. Für Vorschau und Entscheidung werden keine Formularanbieter-Logins benötigt.
 
 Außerhalb von `https://studiob.bar` läuft das Formular als klar gekennzeichnete Vorschau ohne Versand. Ohne JavaScript sind die Kontaktdaten für eine Reservierungsanfrage sichtbar. Der zuvor vorbereitete Worker (`server/` und `reservation-service.js`) bleibt als ungenutzte Alternative erhalten; er ist nicht bereitgestellt und wird nicht von `app.js` geladen.
 
@@ -48,12 +44,12 @@ Die Gestaltung verwendet ausschließlich vorhandene und vom Nutzer gelieferte St
 
 ## Reservierungen im Studio-B-Konto bearbeiten
 
-Die private Gmail-Erweiterung wird im Studio-B-Konto installiert und einmalig freigegeben. Die Anleitung steht in [server/owner-automation/README.md](server/owner-automation/README.md).
+1. Die Benachrichtigung „Tischanfrage“ in Gmail öffnen. Name, Termin, Personenzahl, Gastnotiz und Verfügbarkeit im Kalender prüfen. Interne Mails nie weiterleiten.
+2. Direkt in der Mail „Zusage“ oder „Absage“ wählen. Erst der nächste Tipp auf der privaten Vorschau sendet die Antwort in der Sprache des Gastes. Den Link nur aus der Mail öffnen. Ein Neuladen entfernt den Zugang.
+3. Eine Zusage erzeugt einen privaten 90-Minuten-Termin in „Studio B · Reservierungen“ in Berliner Ortszeit. Gäste erhalten nur die E-Mail. Bei einem Fehler erst den Versand in Gmail und dann den Kalendereintrag prüfen.
+4. Bei Rückfragen über die angezeigte Gastadresse eine separate Mail schreiben. Bei einer manuellen Zusage, Änderung oder Stornierung auch den Kalender von Hand pflegen. Die interne Benachrichtigung danach in den Papierkorb legen, damit sie keine weitere Entscheidung zulässt.
 
-1. Die ursprüngliche Anfrage im Studio-B-Postfach öffnen. Auf dem iPhone unten in der Nachricht auf das goldene B tippen, am Computer rechts in der Gmail-Seitenleiste. „View submission“ öffnet die Formularansicht bei Formward.
-2. Datum, Uhrzeit, Personenzahl, Gastnotiz und Verfügbarkeit im Kalender prüfen. „Annehmen“ oder „Ablehnen“ wählen und die vorbereitete Antwort prüfen. Erst „Zusage senden und eintragen“ bzw. „Absage senden“ verschickt sie in der Sprache des Gastes.
-3. Eine Zusage erzeugt sofort einen privaten 90-Minuten-Termin in „Studio B · Reservierungen“ in Berliner Ortszeit. Bei einem Kalenderfehler „Kalendereintrag prüfen“ wählen. Gäste erhalten nur die E-Mail. Die Google-Kalender-App zeigt bestätigte Besuche in der Tages- oder Terminansicht. Offene Anfragen bleiben in Gmail.
-4. Für Rückfragen und eigene Antworten in der Originalmail auf „Antworten“ tippen und die Gastadresse prüfen. Bei einer manuellen Zusage mit „OK“ oder „BESTÄTIGT“ kann das Team in der ursprünglichen Nachricht „Gesendete Zusage eintragen“ wählen. Frei vereinbarte Ersatztermine, Änderungen, Stornierungen und ältere Anfragen ohne Termindaten pflegt das Team direkt in Google Kalender.
+Bei alten Formward-Benachrichtigungen bleibt die Bedienung über das goldene B im Studio-B-Postfach verfügbar. „View submission“ führt zum Anbieter.
 
 Am 24.12.2026 endet die Reservierungszeit um 18 Uhr, am 31.12.2026 um 22 Uhr. Der Feiertagshinweis ist bis einschließlich 01.01.2027 in Berliner Ortszeit sichtbar.
 
@@ -61,7 +57,7 @@ Am 24.12.2026 endet die Reservierungszeit um 18 Uhr, am 31.12.2026 um 22 Uhr. De
 
 `impressum.html` und `datenschutz.html` liegen auf der eigenen Domain; Startseite, Formular und Speisekarte verlinken sie direkt. Die Seiten sind derzeit deutsch. Der Nutzer hat am 21.10.2026 „Studio B“ ausdrücklich als Platzhalter für den noch nicht bestätigten rechtlichen Betreiber erlaubt. Die alte Website lieferte bei der erneuten Prüfung HTTP 503. Aus dem Google-Ads-Zahlungsprofil wird keine Betreiberidentität abgeleitet.
 
-Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben den Ablauf bei aktiviertem Formward-Formular sowie die Bearbeitung über Gmail und Google Kalender. Die Löschfristen im Betreiberpostfach und Kalender und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden. Beide Seiten kennzeichnen ihre noch fehlenden Angaben; sie sind keine Zusage rechtlicher Vollständigkeit.
+Offen bleiben vollständiger rechtlicher Betreibername und gegebenenfalls Rechtsform, Vertretung, Register-/Identifikationsangaben sowie zuständige Aufsichtsbehörde. Die Datenschutzhinweise beschreiben die Bearbeitung über Apps Script, Gmail und Google Kalender sowie ältere Formward-Einreichungen. Die Löschfristen im Betreiberpostfach und Kalender und die vertraglichen Datenschutz-/Übermittlungsgrundlagen der Anbieter müssen mit dem Betreiber geklärt werden.
 
 ## Veröffentlichung und Rücknahme
 
